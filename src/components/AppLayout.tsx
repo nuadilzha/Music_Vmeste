@@ -1,7 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Heart, MessageSquare, Music4, UserRound, Menu, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { api, useApp } from '../lib/api';
+import { api } from '@/shared/api';
+import { useApp } from '@/app/AppProvider';
+import { NotificationBell } from './Notifications';
 export function AppLayout({ children }: { children: ReactNode }) {
   const { data, refresh, notice } = useApp();
   const location = useLocation();
@@ -19,11 +21,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
     window.scrollTo(0, 0);
   }, [location.pathname, location.search]);
   const links = [
-    { to: '/search', text: 'Музыканты', tab: 'profiles' },
-    { to: '/search?tab=groups', text: 'Группы', tab: 'groups' },
-    { to: '/search?tab=specialists', text: 'Специалисты', tab: 'specialists' },
+    { to: '/search', text: 'Поиск' },
     { to: '/listings', text: 'Объявления' },
     { to: '/community', text: 'Сообщество' },
+    { to: '/events', text: 'Джемы' },
+    { to: '/chats', text: 'Чаты' },
   ];
   const active = (to: string, tab?: string) =>
     tab
@@ -46,7 +48,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="topbar">
         <div className="container topbar-inner">
-          <Link to="/" className="brand">
+          <Link to="/" className="brand" aria-label="музыкавместе">
             <span className="brand-mark">
               <Music4 size={20} />
             </span>
@@ -63,8 +65,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <Link
                 key={l.to}
                 to={l.to}
-                className={active(l.to, l.tab) ? 'active' : ''}
-                aria-current={active(l.to, l.tab) ? 'page' : undefined}
+                className={active(l.to) ? 'active' : ''}
+                aria-current={active(l.to) ? 'page' : undefined}
               >
                 {l.text}
               </Link>
@@ -76,6 +78,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             )}
           </nav>
           <div className="topbar-actions">
+            <NotificationBell />
             <Link to="/favorites" className="icon-btn" aria-label="Избранное">
               <Heart size={19} />
             </Link>

@@ -7,85 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { UserProfile, GroupProfile } from '../data/demoData';
-export type Profile = UserProfile & { ownerId: string | null; isDemo?: boolean };
-export type Group = GroupProfile & { ownerId: string | null; isDemo?: boolean; createdAt?: string };
-export type Listing = {
-  id: string;
-  ownerId: string | null;
-  isDemo?: boolean;
-  type: string;
-  title: string;
-  description: string;
-  city: string;
-  genres: string[];
-  role: string;
-  format: string;
-  payment: string;
-  createdAt?: string;
-};
-export type Post = {
-  id: string;
-  ownerId: string | null;
-  isDemo?: boolean;
-  author: string;
-  text: string;
-  tags: string[];
-  createdAt: string;
-};
-export type Message = {
-  id: string;
-  sender: string;
-  receiver: string;
-  text: string;
-  createdAt: string;
-};
-export type User = { id: string; email: string };
-export type Snapshot = {
-  user: User | null;
-  profiles: Profile[];
-  groups: Group[];
-  listings: Listing[];
-  posts: Post[];
-  favorites: { kind: string; id: string }[];
-};
-export class RequestError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-  ) {
-    super(message);
-  }
-}
-export async function api<T = unknown>(
-  path: string,
-  method = 'GET',
-  data?: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`/api${path}`, {
-      method,
-      credentials: 'same-origin',
-      headers: data === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: data === undefined ? undefined : JSON.stringify(data),
-      signal,
-    });
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') throw error;
-    throw new Error('Нет связи с сервером. Проверьте соединение и повторите попытку.');
-  }
-  let value: { error?: string };
-  try {
-    value = await response.json();
-  } catch {
-    throw new Error('Сервер недоступен. Обновите страницу или повторите попытку позже.');
-  }
-  if (!response.ok)
-    throw new RequestError(value.error || 'Не удалось выполнить запрос.', response.status);
-  return value as T;
-}
+import type { Snapshot } from '@/shared/types';
+import { api } from '@/shared/api';
 type Context = {
   data: Snapshot;
   refresh: () => Promise<void>;
@@ -118,10 +41,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refresh().catch((e) => setError(e.message));
   }, [refresh]);
+  const accountId = data?.user?.id;
+  useEffect(() => {
+    if (!accountId || typeof EventSource === 'undefined') return;
+    const events = new EventSource('/api/live');
+    const receive = () => window.dispatchEvent(new window.Event('music-vmeste:update'));
+    events.addEventListener('update', receive);
+    return () => events.close();
+  }, [accountId]);
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 6000);
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [toast]);
   useEffect(() => {
     const handler = () => {

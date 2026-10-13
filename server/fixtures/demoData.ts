@@ -1,77 +1,4 @@
-export type Experience = 'Начинающий' | 'Любитель' | 'Опытный' | 'Профи';
-export type City = string;
-export type Role = 'Вокалист' | 'Гитарист' | 'Барабанщик' | 'Басист' | 'Клавишник' | 'Продюсер' | 'Звукорежиссёр' | 'Битмейкер' | 'Композитор' | 'Автор текстов' | 'Аранжировщик';
-
-export type ProfileType = 'musician' | 'group' | 'specialist';
-
-export type MediaItem = {
-  id: string;
-  title: string;
-  description: string;
-  type: 'audio' | 'video' | 'image';
-  url: string;
-  duration?: string;
-};
-
-export type UserProfile = {
-  id: string;
-  type: ProfileType;
-  name: string;
-  city: City;
-  genres: string[];
-  role: string;
-  roleLabel?: string;
-  description: string;
-  experience: Experience;
-  lookingFor?: string;
-  openToProjects?: boolean;
-  status?: string;
-  availability?: string;
-  goals?: string[];
-  instruments?: string[];
-  favoriteInfluences?: string[];
-  links?: string[];
-  portfolio: MediaItem[];
-  photo: string;
-  cover: string;
-  isOnline?: boolean;
-};
-
-export type GroupProfile = {
-  id: string;
-  type: 'group';
-  name: string;
-  city: City;
-  genres: string[];
-  description: string;
-  cover: string;
-  photo?: string;
-  members: { name: string; role: string }[];
-  openPositions: string[];
-  rehearsalSchedule: string;
-  collaboration: string;
-  portfolio: MediaItem[];
-};
-
-export const cities: City[] = ['Алматы', 'Астана', 'Шымкент', 'Караганда', 'Нур-Султан', 'Павлодар'];
-export const genresList = ['Rock', 'Indie', 'Jazz', 'Electronic', 'Funk', 'Hip-Hop', 'Metal', 'Pop', 'Soul', 'Punk', 'Acoustic', 'Alternative'];
-export const rolesList: Role[] = ['Вокалист', 'Гитарист', 'Барабанщик', 'Басист', 'Клавишник', 'Продюсер', 'Звукорежиссёр', 'Битмейкер', 'Композитор', 'Автор текстов', 'Аранжировщик'];
-
-export function getAccentForName(name: string) {
-  const gradients = [
-    'linear-gradient(135deg, #f59e0b, #ef4444)',
-    'linear-gradient(135deg, #8b5cf6, #ec4899)',
-    'linear-gradient(135deg, #22c55e, #14b8a6)',
-    'linear-gradient(135deg, #06b6d4, #3b82f6)',
-    'linear-gradient(135deg, #f472b6, #a855f7)',
-    'linear-gradient(135deg, #2dd4bf, #0ea5e9)',
-    'linear-gradient(135deg, #f97316, #fb7185)',
-  ];
-
-  const index = name.split('').reduce((total, char) => total + char.charCodeAt(0), 0) % gradients.length;
-  return gradients[index];
-}
-
+import type { UserProfile, GroupProfile } from '../../src/shared/types.ts';
 export const demoProfiles: UserProfile[] = [
   {
     id: 'm1',
@@ -81,7 +8,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Rock', 'Alternative'],
     role: 'Вокалист',
     roleLabel: 'Рок-вокалист',
-    description: 'Ищу группу для живых выступлений и записи EP. Люблю драйвовые рифы, атмосферные припевы и сильную сценическую энергию.',
+    description:
+      'Ищу группу для живых выступлений и записи EP. Люблю драйвовые рифы, атмосферные припевы и сильную сценическую энергию.',
     experience: 'Опытный',
     lookingFor: 'Ищу группу',
     openToProjects: true,
@@ -92,11 +20,26 @@ export const demoProfiles: UserProfile[] = [
     favoriteInfluences: ['The Black Keys', 'Muse', 'Radiohead'],
     links: ['https://soundcloud.com', 'https://instagram.com'],
     portfolio: [
-      { id: 'a1', title: 'Live session — Вспышка', description: 'Акустическая демо-версия', type: 'audio', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', duration: '02:36' },
-      { id: 'v1', title: 'Сцена на репетиции', description: 'Короткое видео с концерта', type: 'video', url: 'https://www.w3schools.com/html/mov_bbb.mp4' },
+      {
+        id: 'a1',
+        title: 'Live session — Вспышка',
+        description: 'Акустическая демо-версия',
+        type: 'audio',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+        duration: '02:36',
+      },
+      {
+        id: 'v1',
+        title: 'Сцена на репетиции',
+        description: 'Короткое видео с концерта',
+        type: 'video',
+        url: 'https://www.w3schools.com/html/mov_bbb.mp4',
+      },
     ],
-    photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
   {
@@ -107,7 +50,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Jazz', 'Soul'],
     role: 'Вокалист',
     roleLabel: 'Джазовая вокалистка',
-    description: 'Работаю в стиле джаз, соул и современный поп. Поддерживаю как сольные проекты, так и группу с интересной аранжировкой.',
+    description:
+      'Работаю в стиле джаз, соул и современный поп. Поддерживаю как сольные проекты, так и группу с интересной аранжировкой.',
     experience: 'Профи',
     lookingFor: 'Ищу группу',
     openToProjects: true,
@@ -118,10 +62,19 @@ export const demoProfiles: UserProfile[] = [
     favoriteInfluences: ['Etta James', 'Norah Jones', 'Carmen McRae'],
     links: ['https://bandcamp.com', 'https://spotify.com'],
     portfolio: [
-      { id: 'a2', title: 'Jazzy room demo', description: 'Песня в живом составе', type: 'audio', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3', duration: '03:21' },
+      {
+        id: 'a2',
+        title: 'Jazzy room demo',
+        description: 'Песня в живом составе',
+        type: 'audio',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+        duration: '03:21',
+      },
     ],
-    photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
   {
@@ -132,7 +85,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Rock', 'Metal'],
     role: 'Барабанщик',
     roleLabel: 'Барабанщик',
-    description: 'Ищу группу с мощным звуком и понятной сценической динамикой. Работаю в стиле метал и альтернативный рок.',
+    description:
+      'Ищу группу с мощным звуком и понятной сценической динамикой. Работаю в стиле метал и альтернативный рок.',
     experience: 'Опытный',
     lookingFor: 'Ищу группу',
     openToProjects: true,
@@ -143,10 +97,19 @@ export const demoProfiles: UserProfile[] = [
     favoriteInfluences: ['Tool', 'Rammstein', 'System of a Down'],
     links: ['https://youtube.com'],
     portfolio: [
-      { id: 'a3', title: 'Drum sample', description: 'Демка для рок-группы', type: 'audio', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3', duration: '02:02' },
+      {
+        id: 'a3',
+        title: 'Drum sample',
+        description: 'Демка для рок-группы',
+        type: 'audio',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+        duration: '02:02',
+      },
     ],
-    photo: 'https://images.unsplash.com/photo-1504593811423-6dd665756598?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1504593811423-6dd665756598?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
   },
   {
     id: 'm4',
@@ -156,7 +119,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Electronic', 'Pop'],
     role: 'Клавишник',
     roleLabel: 'Клавишник',
-    description: 'Создаю атмосферную электронную музыку, люблю синтезаторы, живые партии и органичный саунд.',
+    description:
+      'Создаю атмосферную электронную музыку, люблю синтезаторы, живые партии и органичный саунд.',
     experience: 'Профи',
     status: 'Открыт к проектам',
     availability: 'Возможна онлайн работа',
@@ -165,10 +129,19 @@ export const demoProfiles: UserProfile[] = [
     favoriteInfluences: ['Daft Punk', 'Kiasmos', 'Bicep'],
     links: ['https://soundcloud.com'],
     portfolio: [
-      { id: 'a4', title: 'Synth loop', description: 'Звуковая идея для трека', type: 'audio', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3', duration: '01:58' },
+      {
+        id: 'a4',
+        title: 'Synth loop',
+        description: 'Звуковая идея для трека',
+        type: 'audio',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
+        duration: '01:58',
+      },
     ],
-    photo: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1525201548942-d8732f6617a0?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1525201548942-d8732f6617a0?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
   {
@@ -179,7 +152,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Rock', 'Punk'],
     role: 'Гитарист',
     roleLabel: 'Рок-гитарист',
-    description: 'Сочетаю агрессивный ритм и мелодичные партии. Ищу группу с интересным концертным материалом.',
+    description:
+      'Сочетаю агрессивный ритм и мелодичные партии. Ищу группу с интересным концертным материалом.',
     experience: 'Опытный',
     lookingFor: 'Ищу группу',
     openToProjects: false,
@@ -189,8 +163,10 @@ export const demoProfiles: UserProfile[] = [
     instruments: ['Электрогитара', 'Акустика'],
     favoriteInfluences: ['The Stooges', 'Sonic Youth', 'The Hives'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1487180144351-b8472da7d491?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1487180144351-b8472da7d491?auto=format&fit=crop&w=1200&q=80',
   },
   {
     id: 'm6',
@@ -200,7 +176,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Acoustic', 'Folk'],
     role: 'Вокалист',
     roleLabel: 'Фолк-вокалист',
-    description: 'Пишу слова и исполняю песни в живом акустическом формате. Люблю тёплый вокал и камерный звук.',
+    description:
+      'Пишу слова и исполняю песни в живом акустическом формате. Люблю тёплый вокал и камерный звук.',
     experience: 'Любитель',
     openToProjects: true,
     status: 'Открыта к проектам',
@@ -209,8 +186,10 @@ export const demoProfiles: UserProfile[] = [
     instruments: ['Вокал', 'Гитара'],
     favoriteInfluences: ['Mitski', 'Sofia Isella', 'Joni Mitchell'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
   },
   {
     id: 'm7',
@@ -220,7 +199,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Hip-Hop', 'Electronic'],
     role: 'Битмейкер',
     roleLabel: 'Битмейкер',
-    description: 'Собираю лупы и ритмические основы для рэпа, электроники и экспериментов с атмосферой.',
+    description:
+      'Собираю лупы и ритмические основы для рэпа, электроники и экспериментов с атмосферой.',
     experience: 'Профи',
     openToProjects: true,
     status: 'Открыт к проектам',
@@ -229,8 +209,10 @@ export const demoProfiles: UserProfile[] = [
     instruments: ['DAW', 'Сэмплы', 'Производство'],
     favoriteInfluences: ['Kendrick Lamar', 'Kanye West', 'Lorde'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1200&q=80',
   },
   {
     id: 'm8',
@@ -248,8 +230,10 @@ export const demoProfiles: UserProfile[] = [
     instruments: ['Синтезатор', 'Пианино'],
     favoriteInfluences: ['Katy Perry', 'Beyoncé', 'Daft Punk'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
   {
@@ -269,8 +253,10 @@ export const demoProfiles: UserProfile[] = [
     instruments: ['Бас-гитара', 'Ударные'],
     favoriteInfluences: ['Funkadelic', 'Jaco Pastorius', 'Marcus Miller'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1507874457470-272b3c8d8ee2?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1507874457470-272b3c8d8ee2?auto=format&fit=crop&w=1200&q=80',
   },
   {
     id: 'm10',
@@ -280,7 +266,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['R&B', 'Soul'],
     role: 'Автор текстов',
     roleLabel: 'Автор текстов',
-    description: 'Пишу тексты и мелодии для разных жанров, увлекаюсь эмоциональными и живыми историями.',
+    description:
+      'Пишу тексты и мелодии для разных жанров, увлекаюсь эмоциональными и живыми историями.',
     experience: 'Любитель',
     openToProjects: true,
     status: 'Открыта к проектам',
@@ -289,8 +276,10 @@ export const demoProfiles: UserProfile[] = [
     instruments: ['Пианино', 'Вокал'],
     favoriteInfluences: ['Adele', 'Sabrina Claudio', 'Amy Winehouse'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1525201548942-d8732f6617a0?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1525201548942-d8732f6617a0?auto=format&fit=crop&w=1200&q=80',
   },
   {
     id: 'm11',
@@ -300,7 +289,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Alternative', 'Indie'],
     role: 'Гитарист',
     roleLabel: 'Инди-гитарист',
-    description: 'Работаю над атмосферными композициями и живыми сетами, люблю гитары с пространственным звуком.',
+    description:
+      'Работаю над атмосферными композициями и живыми сетами, люблю гитары с пространственным звуком.',
     experience: 'Опытный',
     openToProjects: true,
     status: 'Открыт к проектам',
@@ -309,8 +299,10 @@ export const demoProfiles: UserProfile[] = [
     instruments: ['Электрогитара', 'Педали'],
     favoriteInfluences: ['The National', 'Arcade Fire', 'The xx'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1504593811423-6dd665756598?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1504593811423-6dd665756598?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
   {
@@ -321,7 +313,8 @@ export const demoProfiles: UserProfile[] = [
     genres: ['Jazz', 'Soul'],
     role: 'Вокалист',
     roleLabel: 'Джазовая вокалистка',
-    description: 'Исполнение в жанрах соул, джаз и ритм-н-блюз. Люблю ансамбль и артистичную импровизацию.',
+    description:
+      'Исполнение в жанрах соул, джаз и ритм-н-блюз. Люблю ансамбль и артистичную импровизацию.',
     experience: 'Начинающий',
     status: 'Готова к джему',
     availability: 'Онлайн-сотрудничество',
@@ -329,8 +322,10 @@ export const demoProfiles: UserProfile[] = [
     instruments: ['Вокал', 'Пианино'],
     favoriteInfluences: ['Ella Fitzgerald', 'Ariana Grande', 'Esperanza Spalding'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
 ];
@@ -342,8 +337,10 @@ export const demoGroups: GroupProfile[] = [
     name: 'Midnight Echo',
     city: 'Алматы',
     genres: ['Rock', 'Alternative'],
-    description: 'Группа ищет басиста и клавишника для записи нового материала и концертной программы.',
-    cover: 'https://images.unsplash.com/photo-1501612780327-45045538702b?auto=format&fit=crop&w=1200&q=80',
+    description:
+      'Группа ищет басиста и клавишника для записи нового материала и концертной программы.',
+    cover:
+      'https://images.unsplash.com/photo-1501612780327-45045538702b?auto=format&fit=crop&w=1200&q=80',
     members: [
       { name: 'Роман', role: 'Вокал' },
       { name: 'Илья', role: 'Гитара' },
@@ -353,7 +350,14 @@ export const demoGroups: GroupProfile[] = [
     rehearsalSchedule: '2 раза в неделю',
     collaboration: 'Рассматриваем сценические и запись',
     portfolio: [
-      { id: 'grp1', title: 'Midnight Echo — demo', description: 'Черновая версия трека', type: 'audio', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3', duration: '03:42' },
+      {
+        id: 'grp1',
+        title: 'Midnight Echo — demo',
+        description: 'Черновая версия трека',
+        type: 'audio',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
+        duration: '03:42',
+      },
     ],
   },
   {
@@ -363,7 +367,8 @@ export const demoGroups: GroupProfile[] = [
     city: 'Астана',
     genres: ['Indie', 'Pop'],
     description: 'Лёгкая, чуть лиричная группа. Ищем аранжировщика и продюсера для нового EP.',
-    cover: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=1200&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=1200&q=80',
     members: [
       { name: 'Амина', role: 'Вокал' },
       { name: 'Бек', role: 'Гитара' },
@@ -380,8 +385,10 @@ export const demoGroups: GroupProfile[] = [
     name: 'Блокировка',
     city: 'Шымкент',
     genres: ['Punk', 'Rock'],
-    description: 'Команда для живых выступлений, коротких туров и быстрых репетиций. Ищем опытного басиста.',
-    cover: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
+    description:
+      'Команда для живых выступлений, коротких туров и быстрых репетиций. Ищем опытного басиста.',
+    cover:
+      'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
     members: [
       { name: 'Жан', role: 'Вокал' },
       { name: 'Комар', role: 'Гитара' },
@@ -398,8 +405,10 @@ export const demoGroups: GroupProfile[] = [
     name: 'Ночной Дорожный',
     city: 'Караганда',
     genres: ['Jazz', 'Funk'],
-    description: 'Инструментальный квартет с живой импровизацией и сильным groove. Ищем вокалиста и саксофониста.',
-    cover: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1200&q=80',
+    description:
+      'Инструментальный квартет с живой импровизацией и сильным groove. Ищем вокалиста и саксофониста.',
+    cover:
+      'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1200&q=80',
     members: [
       { name: 'Костя', role: 'Гитара' },
       { name: 'Михаил', role: 'Бас' },
@@ -416,8 +425,10 @@ export const demoGroups: GroupProfile[] = [
     name: 'Лазерная Трава',
     city: 'Алматы',
     genres: ['Electronic', 'Alternative'],
-    description: 'Группа для синт-поп и электронных эффектов. Нужен звукорежиссёр и продюсер для записи EP.',
-    cover: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1200&q=80',
+    description:
+      'Группа для синт-поп и электронных эффектов. Нужен звукорежиссёр и продюсер для записи EP.',
+    cover:
+      'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1200&q=80',
     members: [
       { name: 'Света', role: 'Вокал' },
       { name: 'Антон', role: 'Клавиши' },
@@ -439,7 +450,8 @@ export const demoSpecialists: UserProfile[] = [
     genres: ['Electronic', 'Hip-Hop'],
     role: 'Продюсер',
     roleLabel: 'Продюсер для электронной музыки',
-    description: 'Помогаю артистам доводить треки до качественного коммерческого звучания и формировать концепцию релизов.',
+    description:
+      'Помогаю артистам доводить треки до качественного коммерческого звучания и формировать концепцию релизов.',
     experience: 'Профи',
     status: 'Работаю онлайн',
     availability: 'Готов к проектам с августа',
@@ -447,10 +459,19 @@ export const demoSpecialists: UserProfile[] = [
     instruments: ['DAW', 'Сведение'],
     favoriteInfluences: ['Bicep', 'Tyler', 'The Weeknd'],
     portfolio: [
-      { id: 'sp1', title: 'Лонг-плей демо', description: 'Пример продюсирования', type: 'audio', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3', duration: '04:05' },
+      {
+        id: 'sp1',
+        title: 'Лонг-плей демо',
+        description: 'Пример продюсирования',
+        type: 'audio',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
+        duration: '04:05',
+      },
     ],
-    photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
   {
@@ -461,7 +482,8 @@ export const demoSpecialists: UserProfile[] = [
     genres: ['Rock', 'Pop'],
     role: 'Звукорежиссёр',
     roleLabel: 'Специалист по сведению и мастерингу',
-    description: 'Сведение и мастеринг для рок-, инди- и поп-проектов. Работаю отдельно и с группами.',
+    description:
+      'Сведение и мастеринг для рок-, инди- и поп-проектов. Работаю отдельно и с группами.',
     experience: 'Профи',
     status: 'Работаю online',
     availability: 'Можно сотрудничество удаленно',
@@ -469,10 +491,19 @@ export const demoSpecialists: UserProfile[] = [
     instruments: ['Pro Tools', 'Ableton', 'Logic Pro'],
     favoriteInfluences: ['Radiohead', 'The 1975', 'Tame Impala'],
     portfolio: [
-      { id: 'sp2', title: 'Mastering sample', description: 'Образец мастеринга', type: 'audio', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3', duration: '02:51' },
+      {
+        id: 'sp2',
+        title: 'Mastering sample',
+        description: 'Образец мастеринга',
+        type: 'audio',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3',
+        duration: '02:51',
+      },
     ],
-    photo: 'https://images.unsplash.com/photo-1546961329-78bef0414d7c?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1546961329-78bef0414d7c?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
   {
@@ -483,7 +514,8 @@ export const demoSpecialists: UserProfile[] = [
     genres: ['Hip-Hop', 'Electronic'],
     role: 'Битмейкер',
     roleLabel: 'Битмейкер',
-    description: 'Делаю лупы для рэперов, музыкантов и креативных команд. Подхожу под конкретный посыл трека.',
+    description:
+      'Делаю лупы для рэперов, музыкантов и креативных команд. Подхожу под конкретный посыл трека.',
     experience: 'Опытный',
     status: 'Открыт к сотрудничеству',
     availability: 'Сроки по проектам',
@@ -491,8 +523,10 @@ export const demoSpecialists: UserProfile[] = [
     instruments: ['FL Studio', 'Ableton'],
     favoriteInfluences: ['Travis Scott', 'Metro Boomin', 'Kendrick Lamar'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1200&q=80',
   },
   {
     id: 's4',
@@ -502,7 +536,8 @@ export const demoSpecialists: UserProfile[] = [
     genres: ['Pop', 'Electronic'],
     role: 'Композитор',
     roleLabel: 'Композитор',
-    description: 'Создаю мелодии, гармонии, аккомпанемент и музыкальные идеи под кампании, клипы и проекты.',
+    description:
+      'Создаю мелодии, гармонии, аккомпанемент и музыкальные идеи под кампании, клипы и проекты.',
     experience: 'Профи',
     status: 'Работаю онлайн',
     availability: 'Принимаю заказы по расписанию',
@@ -510,8 +545,10 @@ export const demoSpecialists: UserProfile[] = [
     instruments: ['Пианино', 'DAW'],
     favoriteInfluences: ['Lorde', 'Kimbra', 'Julia Jacklin'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1525201548942-d8732f6617a0?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1525201548942-d8732f6617a0?auto=format&fit=crop&w=1200&q=80',
     isOnline: true,
   },
   {
@@ -530,19 +567,98 @@ export const demoSpecialists: UserProfile[] = [
     instruments: ['Пианино', 'DAW', 'Струнные'],
     favoriteInfluences: ['Bill Evans', 'Snarky Puppy', 'Pat Metheny'],
     portfolio: [],
-    photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
-    cover: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1200&q=80',
+    photo:
+      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
+    cover:
+      'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1200&q=80',
   },
 ];
 
 export const demoMessages = [
-  { id: 'c1', channel: 'general', name: 'Джулия', author: 'Джулия', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80', accent: 'linear-gradient(135deg, #f59e0b, #ef4444)', text: 'Ищу вокалистку для джем-сессии в Алматы на выходных.', time: '09:15', tags: ['вокал', 'джем'] },
-  { id: 'c2', channel: 'general', name: 'Тимур', author: 'Тимур', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80', accent: 'linear-gradient(135deg, #22c55e, #14b8a6)', text: 'У меня есть студия в центре, можно репетировать по вечерам.', time: '09:22', tags: ['студия', 'репетиции'] },
-  { id: 'c3', channel: 'search-group', name: 'Рина', author: 'Рина', avatar: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=200&q=80', accent: 'linear-gradient(135deg, #8b5cf6, #ec4899)', text: 'Нужен басист в инди-группу с репетициями 2 раза в неделю.', time: '10:10', tags: ['группа', 'бас'] },
-  { id: 'c4', channel: 'rehearsals', name: 'Саша', author: 'Саша', avatar: 'https://images.unsplash.com/photo-1504593811423-6dd665756598?auto=format&fit=crop&w=200&q=80', accent: 'linear-gradient(135deg, #06b6d4, #3b82f6)', text: 'У кого есть свободный зал на субботу вечером?', time: '11:20', tags: ['зал', 'репетиции'] },
-  { id: 'c5', channel: 'production', name: 'Мирослава', author: 'Мирослава', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', accent: 'linear-gradient(135deg, #f472b6, #a855f7)', text: 'Есть опыт мастеринга для поп- и электронных проектов, пишите.', time: '12:05', tags: ['мастеринг', 'электроника'] },
-  { id: 'c6', channel: 'almaty', name: 'Никита', author: 'Никита', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80', accent: 'linear-gradient(135deg, #2dd4bf, #0ea5e9)', text: 'Кто знаком с местными площадками для живых выступлений?', time: '13:40', tags: ['концерты', 'алматы'] },
-  { id: 'c7', channel: 'astana', name: 'Ева', author: 'Ева', avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80', accent: 'linear-gradient(135deg, #fb7185, #f97316)', text: 'Нужен звукорежиссёр для записи демо в студии в районе Есиля.', time: '14:08', tags: ['звук', 'студия'] },
+  {
+    id: 'c1',
+    channel: 'general',
+    name: 'Джулия',
+    author: 'Джулия',
+    avatar:
+      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
+    accent: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+    text: 'Ищу вокалистку для джем-сессии в Алматы на выходных.',
+    time: '09:15',
+    tags: ['вокал', 'джем'],
+  },
+  {
+    id: 'c2',
+    channel: 'general',
+    name: 'Тимур',
+    author: 'Тимур',
+    avatar:
+      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+    accent: 'linear-gradient(135deg, #22c55e, #14b8a6)',
+    text: 'У меня есть студия в центре, можно репетировать по вечерам.',
+    time: '09:22',
+    tags: ['студия', 'репетиции'],
+  },
+  {
+    id: 'c3',
+    channel: 'search-group',
+    name: 'Рина',
+    author: 'Рина',
+    avatar:
+      'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=200&q=80',
+    accent: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+    text: 'Нужен басист в инди-группу с репетициями 2 раза в неделю.',
+    time: '10:10',
+    tags: ['группа', 'бас'],
+  },
+  {
+    id: 'c4',
+    channel: 'rehearsals',
+    name: 'Саша',
+    author: 'Саша',
+    avatar:
+      'https://images.unsplash.com/photo-1504593811423-6dd665756598?auto=format&fit=crop&w=200&q=80',
+    accent: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+    text: 'У кого есть свободный зал на субботу вечером?',
+    time: '11:20',
+    tags: ['зал', 'репетиции'],
+  },
+  {
+    id: 'c5',
+    channel: 'production',
+    name: 'Мирослава',
+    author: 'Мирослава',
+    avatar:
+      'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
+    accent: 'linear-gradient(135deg, #f472b6, #a855f7)',
+    text: 'Есть опыт мастеринга для поп- и электронных проектов, пишите.',
+    time: '12:05',
+    tags: ['мастеринг', 'электроника'],
+  },
+  {
+    id: 'c6',
+    channel: 'almaty',
+    name: 'Никита',
+    author: 'Никита',
+    avatar:
+      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80',
+    accent: 'linear-gradient(135deg, #2dd4bf, #0ea5e9)',
+    text: 'Кто знаком с местными площадками для живых выступлений?',
+    time: '13:40',
+    tags: ['концерты', 'алматы'],
+  },
+  {
+    id: 'c7',
+    channel: 'astana',
+    name: 'Ева',
+    author: 'Ева',
+    avatar:
+      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80',
+    accent: 'linear-gradient(135deg, #fb7185, #f97316)',
+    text: 'Нужен звукорежиссёр для записи демо в студии в районе Есиля.',
+    time: '14:08',
+    tags: ['звук', 'студия'],
+  },
 ];
 
 export const demoUser = {
@@ -556,8 +672,10 @@ export const demoUser = {
   experience: 'Опытный',
   instruments: ['Вокал', 'Гитара'],
   availability: 'Открыт к онлайн-диалогу',
-  photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
-  cover: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
+  photo:
+    'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80',
+  cover:
+    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80',
   portfolio: [],
   links: ['https://soundcloud.com'],
 };
@@ -579,7 +697,8 @@ export const listingsSeed = [
     type: 'group',
     title: 'Нужен вокалист для фанк-группы',
     city: 'Астана',
-    description: 'Репетиции по средам и воскресеньям, хочется живой энергии и уверенного выступления.',
+    description:
+      'Репетиции по средам и воскресеньям, хочется живой энергии и уверенного выступления.',
     genres: ['Funk', 'Soul'],
     role: 'Вокалист',
     format: 'онлайн/офлайн',

@@ -14,7 +14,7 @@ test('MVP: auth, ownership, persistence, media, favorites, posts and private mes
   };
   fs.mkdirSync(options.distDir);
   fs.writeFileSync(path.join(options.distDir, 'index.html'), '<div id="root">SPA</div>');
-  let app = createApplication(options),
+  let app = await createApplication(options),
     base;
   async function listen() {
     await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
@@ -387,7 +387,7 @@ test('MVP: auth, ownership, persistence, media, favorites, posts and private mes
     );
     await t.test('database, sessions, uploads and messages survive server restart', async () => {
       await app.close();
-      app = createApplication(options);
+      app = await createApplication(options);
       await listen();
       const snapshot = await request('/api/bootstrap', { cookie: alice.cookie });
       assert.equal(snapshot.value.user.id, alice.value.user.id);

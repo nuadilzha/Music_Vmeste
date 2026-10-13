@@ -1,7 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, useApp, type Listing } from '../lib/api';
-import { Empty, LoginRequired, splitList, formatDate } from '../components/UI';
+import { api } from '@/shared/api';
+import { useApp } from '@/app/AppProvider';
+import type { Listing } from '@/shared/types';
+import { Empty, LoginRequired, splitList, formatDate } from '@/components/UI';
+import { useCatalog, useEntity } from '@/shared/hooks';
+import { Pagination, SkeletonCards } from '@/components/CatalogUI';
 const types: Record<string, string> = {
   musician: 'Музыкант',
   group: 'Группа',
@@ -15,15 +19,21 @@ export function ListingsPage() {
     [mine, setMine] = useState(false),
     [deleting, setDeleting] = useState(''),
     [busy, setBusy] = useState(false);
-  const items = data.listings.filter(
-    (l) =>
-      (!type || l.type === type) &&
-      (!format || l.format === format) &&
-      (!mine || (!!data.user && l.ownerId === data.user.id)) &&
-      `${l.title} ${l.description} ${l.city} ${l.role} ${l.genres.join(' ')}`
-        .toLowerCase()
-        .includes(q.toLowerCase().trim()),
+  const [page, setPage] = useState(1),
+    [expanded, setExpanded] = useState('');
+  useEffect(() => setPage(1), [q, type, format, mine]);
+  const result = useCatalog<Listing>(
+    'listings',
+    new URLSearchParams({
+      q,
+      type,
+      format,
+      page: String(page),
+      ...(mine && data.user ? { owner: data.user.id } : {}),
+    }).toString(),
+    data.listings,
   );
+  const items = result.items;
   async function remove(id: string) {
     setBusy(true);
     try {
@@ -86,9 +96,11 @@ export function ListingsPage() {
         )}
       </section>
       <div className="results-toolbar">
-        <span className="muted">Найдено: {items.length}</span>
+        <span className="muted">Найдено: {result.total}</span>
       </div>
-      <div className="listing-list">
+      {result.loading && <SkeletonCards />}
+      {result.error && <p role="alert">{result.error}</p>}
+      <div className="listing-list" aria-busy={result.loading}>
         {items.map((l) => (
           <article className="panel-card listing-item" key={l.id}>
             <div className="listing-top">
@@ -98,8 +110,26 @@ export function ListingsPage() {
               </span>
             </div>
             <h2>{l.title}</h2>
-            <p className="preserve-text">{l.description}</p>
+            {l.expiresAt && (
+              <span className="field-hint">
+                {Date.parse(l.expiresAt) < Date.now()
+                  ? 'Срок объявления истёк'
+                  : `Актуально до ${formatDate(l.expiresAt)}`}
+              </span>
+            )}
+            <p className={expanded === l.id ? 'preserve-text' : 'preserve-text listing-summary'}>
+              {l.description}
+            </p>
+            {l.description.length > 180 && (
+              <button
+                className="link-btn"
+                onClick={() => setExpanded(expanded === l.id ? '' : l.id)}
+              >
+                {expanded === l.id ? 'Свернуть' : 'Читать полностью'}
+              </button>
+            )}
             <div className="meta-row">
+              <span>{l.role}</span>
               <span>{l.city}</span>
               <span>{l.format}</span>
               <span>{l.payment || 'Оплата обсуждается'}</span>
@@ -151,7 +181,8 @@ export function ListingsPage() {
           </article>
         ))}
       </div>
-      {!items.length && (
+      <Pagination page={result.page} pages={result.pages} onChange={setPage} />
+      {!result.loading && !items.length && (
         <Empty
           title="Пока нет объявлений"
           text="Измените фильтры или опубликуйте своё предложение."
@@ -163,7 +194,17 @@ export function ListingsPage() {
 export function ListingEditorPage() {
   const { id } = useParams();
   const { data } = useApp();
-  const initial = data.listings.find((l) => l.id === id);
+  const { value: initial, loading } = useEntity<Listing>(
+    'listings',
+    id,
+    data.listings.find((l) => l.id === id),
+  );
+  if (id && loading)
+    return (
+      <div className="page-shell container" role="status">
+        Загружаем объявление…
+      </div>
+    );
   if (!data.user)
     return (
       <div className="page-shell container">
@@ -276,6 +317,10 @@ function ListingEditor({ initial }: { initial?: Listing }) {
               defaultValue={initial?.payment}
               placeholder="Оплачиваемо, обсуждается…"
             />
+          </label>
+          <label>
+            Актуально до
+            <input name="expiresAt" type="date" defaultValue={initial?.expiresAt?.slice(0, 10)} />
           </label>
           <label className="full-width">
             Описание

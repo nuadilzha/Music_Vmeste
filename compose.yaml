@@ -1,0 +1,67 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-music_vmeste}
+      MYSQL_USER: ${MYSQL_USER:-music}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run npm run mysql:prepare first}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run npm run mysql:prepare first}
+    ports:
+      - '127.0.0.1:${MYSQL_PORT:-3307}:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command:
+      [
+        '--max-connections=100',
+        '--innodb-buffer-pool-size=256M',
+        '--slow-query-log=ON',
+        '--long-query-time=1',
+      ]
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          "MYSQL_PWD=$$MYSQL_PASSWORD mysql --user=$$MYSQL_USER --database=$$MYSQL_DATABASE --execute='SELECT 1' --silent",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    mem_limit: 1g
+    logging:
+      options:
+        max-size: '10m'
+        max-file: '3'
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_DRIVER: mysql
+      MYSQL_HOST: db
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-music_vmeste}
+      MYSQL_USER: ${MYSQL_USER:-music}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      HOST: 0.0.0.0
+      PORT: 3001
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      APP_ORIGIN: ${APP_ORIGIN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      INDEX_SITE: ${INDEX_SITE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    ports:
+      - '127.0.0.1:3001:3001'
+    volumes:
+      - ./uploads:/app/uploads
+    mem_limit: 768m
+    logging:
+      options:
+        max-size: '10m'
+        max-file: '3'
+volumes:
+  mysql_data:

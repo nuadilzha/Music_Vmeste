@@ -1,5 +1,5 @@
 import { createApplication } from './app.mjs';
-const app = createApplication();
+const app = await createApplication();
 const port = Number(process.env.PORT || 3001);
 app.server.listen(port, process.env.HOST || '127.0.0.1', () =>
   console.log(`Музыка вместе: http://localhost:${port}`),

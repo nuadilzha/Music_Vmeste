@@ -1,12 +1,14 @@
-import { useApp } from '../lib/api';
-import { EntityCard, Empty, LoginRequired } from '../components/UI';
+import { useState } from 'react';
+import { useCatalog } from '@/shared/hooks';
+import type { Profile, Group } from '@/shared/types';
+import { Pagination, SkeletonCards } from '@/components/CatalogUI';
+import { useApp } from '@/app/AppProvider';
+import { EntityCard, Empty, LoginRequired } from '@/components/UI';
 export function FavoritesPage() {
   const { data } = useApp();
-  const items = [...data.profiles, ...data.groups].filter((p) =>
-    data.favorites.some(
-      (f) => f.id === p.id && f.kind === (p.type === 'group' ? 'groups' : 'profiles'),
-    ),
-  );
+  const [page, setPage] = useState(1);
+  const result = useCatalog<Profile | Group>('favorites', `page=${page}`, data.favorites);
+  const items = result.items;
   return (
     <div className="page-shell container">
       <div className="section-header">
@@ -17,6 +19,10 @@ export function FavoritesPage() {
       </div>
       {!data.user ? (
         <LoginRequired text="Сохраняйте участников и группы, чтобы вернуться к ним позже." />
+      ) : result.error ? (
+        <p role="alert">{result.error}</p>
+      ) : result.loading ? (
+        <SkeletonCards />
       ) : items.length ? (
         <div className="card-grid">
           {items.map((i) => (
@@ -30,6 +36,7 @@ export function FavoritesPage() {
           to="/search"
         />
       )}
+      <Pagination page={result.page} pages={result.pages} onChange={setPage} />
     </div>
   );
 }

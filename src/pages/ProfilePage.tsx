@@ -1,17 +1,34 @@
 import { Link, useParams } from 'react-router-dom';
 import { Heart, MessageSquare, MapPin } from 'lucide-react';
-import { useApp } from '../lib/api';
-import { Avatar, Cover, Empty, Portfolio } from '../components/UI';
+import { useApp } from '@/app/AppProvider';
+import { Avatar, Cover, Empty, Portfolio } from '@/components/UI';
+import { MusicPlayer } from '@/components/MusicPlayer';
+import { useEntity } from '@/shared/hooks';
+import type { Profile } from '@/shared/types';
 export function ProfilePage() {
   const { id } = useParams();
   const { data, toggleFavorite } = useApp();
-  const p = data.profiles.find((p) => p.id === id);
+  const {
+    value: p,
+    loading,
+    error,
+  } = useEntity<Profile>(
+    'profiles',
+    id,
+    data.profiles.find((p) => p.id === id),
+  );
+  if (loading)
+    return (
+      <div className="page-shell container" role="status">
+        Загружаем профиль…
+      </div>
+    );
   if (!p)
     return (
       <div className="page-shell container">
         <Empty
           title="Профиль не найден"
-          text="Возможно, участник удалил профиль или ссылка устарела."
+          text={error || 'Возможно, участник удалил профиль или ссылка устарела.'}
           to="/search"
         />
       </div>
@@ -73,6 +90,19 @@ export function ProfilePage() {
           </div>
         </div>
       </article>
+      <div className="profile-sound">
+        <div>
+          <div className="eyebrow">Визитная карточка в звуке</div>
+          <h2>Музыка {p.name.split(' ')[0]}</h2>
+          <p className="muted">{p.lookingFor || 'Послушайте, чтобы лучше познакомиться.'}</p>
+        </div>
+        <MusicPlayer
+          track={p.music || p.portfolio.find((m) => m.type === 'audio')}
+          editable={mine}
+          waveform
+        />
+      </div>
+      <Portfolio items={p.portfolio} />
       <div className="content-columns">
         <section className="panel-card">
           <h2>О себе</h2>
@@ -99,12 +129,11 @@ export function ProfilePage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {new URL(url).hostname} ↗
+              {new URL(url).hostname.replace(/^www\./, '')} ↗
             </a>
           ))}
         </aside>
       </div>
-      <Portfolio items={p.portfolio} />
     </div>
   );
 }

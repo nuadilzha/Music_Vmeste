@@ -8,7 +8,7 @@ import { createApplication } from '../server/app.mjs';
 
 test('development proxy preserves Origin, sessions, profile writes and uploaded media', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'music-vmeste-proxy-'));
-  const app = createApplication({
+  const app = await createApplication({
     dataDir: path.join(temp, 'data'),
     uploadDir: path.join(temp, 'uploads'),
   });

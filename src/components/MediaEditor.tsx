@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Upload, Trash2 } from 'lucide-react';
-import { api, useApp } from '../lib/api';
-import type { MediaItem } from '../data/demoData';
+import { api } from '@/shared/api';
+import { useApp } from '@/app/AppProvider';
+import type { MediaItem } from '@/shared/types';
 export async function uploadFile(file: File) {
   if (file.size > 8 * 1024 * 1024) throw new Error('Файл должен быть не больше 8 МБ.');
   const base64 = await new Promise<string>((resolve, reject) => {

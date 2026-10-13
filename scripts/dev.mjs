@@ -1,7 +1,9 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { projectRoot, projectPath } from '../config/paths.mjs';
+const options = { stdio: 'inherit', cwd: projectRoot, windowsHide: true };
 const children = [
-  spawn(process.execPath, ['--watch', 'server/index.mjs'], { stdio: 'inherit' }),
-  spawn(process.execPath, ['node_modules/vite/bin/vite.js'], { stdio: 'inherit' }),
+  spawn(process.execPath, ['--watch', projectPath('server/index.mjs')], options),
+  spawn(process.execPath, [projectPath('node_modules/vite/bin/vite.js')], options),
 ];
 let stopping = false;
 function stop(code = 0) {
@@ -17,6 +19,12 @@ function stop(code = 0) {
   });
   process.exitCode = code;
 }
-children.forEach((c) => c.on('exit', (code) => stop(code ?? 0)));
+children.forEach((c) => {
+  c.on('exit', (code) => stop(code ?? 0));
+  c.on('error', (error) => {
+    console.error(error.message);
+    stop(1);
+  });
+});
 process.on('SIGINT', () => stop());
 process.on('SIGTERM', () => stop());

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, useApp } from '../lib/api';
+import { api } from '@/shared/api';
+import { useApp } from '@/app/AppProvider';
 export function AuthPage() {
   const { data, refresh, notice } = useApp();
   const [params, setParams] = useSearchParams();

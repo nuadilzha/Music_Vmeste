@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { DatabaseSync } from 'node:sqlite';
+import { openDatabase } from './database.mjs';
 import {
   randomBytes,
   randomUUID,
@@ -9,11 +9,30 @@ import {
 } from 'node:crypto';
 import { promisify } from 'node:util';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import * as paths from '../config/paths.mjs';
+import { createChatRoutes } from './chats.mjs';
+import { isIP } from 'node:net';
+import { createSeo } from './seo.mjs';
+import { createCatalog } from './catalog.mjs';
+import { musicSource } from '../src/shared/music.ts';
+import { createSocialRoutes } from './social.mjs';
+import { createLive } from './live.mjs';
+import { gzip as gzipCallback } from 'node:zlib';
 
 const scrypt = promisify(scryptCallback);
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const gzip = promisify(gzipCallback);
+let passwordWork = 0;
+async function derivePassword(password, salt) {
+  if (passwordWork >= 4) fail(503, 'Сервис входа занят. Повторите через несколько секунд.');
+  passwordWork++;
+  try {
+    return await scrypt(password, salt, 64);
+  } finally {
+    passwordWork--;
+  }
+}
 const seed = JSON.parse(fs.readFileSync(new URL('./seed.json', import.meta.url), 'utf8'));
 const MAX_BODY = 12 * 1024 * 1024;
 const SESSION_AGE = 7 * 24 * 60 * 60 * 1000;
@@ -64,10 +83,11 @@ async function body(req) {
   if (!(req.headers['content-type'] || '').startsWith('application/json'))
     fail(415, 'Ожидается JSON.');
   let size = 0;
+  const maximum = req.url.split('?')[0] === '/api/uploads' ? MAX_BODY : 128 * 1024;
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY) fail(413, 'Файл или запрос слишком большой.');
+    if (size > maximum) fail(413, 'Файл или запрос слишком большой.');
     chunks.push(chunk);
   }
   try {
@@ -79,73 +99,104 @@ async function body(req) {
   }
 }
 
-export function createApplication({
-  dataDir = path.join(root, 'data'),
-  uploadDir = path.join(root, 'uploads'),
-  distDir = path.join(root, 'dist'),
+export async function createApplication({
+  dataDir = paths.dataDir,
+  databaseDriver = process.env.DB_DRIVER || 'sqlite',
+  mysql,
+  uploadDir = paths.uploadDir,
+  distDir = paths.distDir,
   appOrigin = process.env.APP_ORIGIN,
   secureCookie = process.env.COOKIE_SECURE === 'true',
+  trustProxy = process.env.TRUST_PROXY === 'loopback',
+  publicOrigin = process.env.PUBLIC_ORIGIN || appOrigin,
+  indexSite = process.env.INDEX_SITE !== 'false',
 } = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   fs.mkdirSync(uploadDir, { recursive: true });
-  const db = new DatabaseSync(path.join(dataDir, 'music.sqlite'));
-  db.exec(`PRAGMA journal_mode=WAL;
-    CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS entities (kind TEXT NOT NULL, id TEXT NOT NULL, owner TEXT, data TEXT NOT NULL, PRIMARY KEY(kind,id));
-    CREATE TABLE IF NOT EXISTS favorites (user_id TEXT NOT NULL, entity_id TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(user_id,kind,entity_id));
-    CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, sender TEXT NOT NULL, receiver TEXT NOT NULL, text TEXT NOT NULL, created TEXT NOT NULL);
-    CREATE INDEX IF NOT EXISTS messages_participants ON messages(sender,receiver,created);
-    CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, owner TEXT NOT NULL, filename TEXT NOT NULL, mime TEXT NOT NULL);`);
+  const db = await openDatabase({ dataDir, driver: databaseDriver, mysql });
   const put = db.prepare(
     'INSERT INTO entities(kind,id,owner,data) VALUES(?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET owner=excluded.owner,data=excluded.data',
   );
   for (const kind of ['profiles', 'groups', 'listings', 'posts'])
     for (const item of seed[kind]) {
-      db.prepare('INSERT OR IGNORE INTO entities(kind,id,owner,data) VALUES(?,?,NULL,?)').run(
-        kind,
-        item.id,
-        JSON.stringify({ ...item, ownerId: null, isDemo: true }),
-      );
+      await db
+        .prepare('INSERT OR IGNORE INTO entities(kind,id,owner,data) VALUES(?,?,NULL,?)')
+        .run(kind, item.id, JSON.stringify({ ...item, ownerId: null, isDemo: true }));
     }
-  const all = (kind) =>
-    db
-      .prepare('SELECT data FROM entities WHERE kind=? ORDER BY rowid DESC')
-      .all(kind)
-      .map((r) => JSON.parse(r.data));
-  const get = (kind, id) => {
-    const row = db.prepare('SELECT * FROM entities WHERE kind=? AND id=?').get(kind, id);
+  const all = async (kind) =>
+    (await db.prepare('SELECT data FROM entities WHERE kind=? ORDER BY rowid DESC').all(kind)).map(
+      (r) => JSON.parse(r.data),
+    );
+  const get = async (kind, id) => {
+    const row = await db.prepare('SELECT * FROM entities WHERE kind=? AND id=?').get(kind, id);
     return row ? { ...row, value: JSON.parse(row.data) } : null;
   };
+  const catalog = createCatalog({ db, fail });
+  const live = createLive();
+  async function initial(kind, user) {
+    const preview = (await catalog(kind, new URLSearchParams('limit=24'))).items;
+    if (!user) return preview;
+    const owned = await db
+      .prepare('SELECT data FROM entities WHERE kind=? AND owner=? ORDER BY rowid DESC LIMIT 50')
+      .all(kind, user.id);
+    const favorites = await db
+      .prepare(
+        'SELECT e.data FROM entities e JOIN favorites f ON e.kind=f.kind AND e.id=f.entity_id WHERE e.kind=? AND f.user_id=? LIMIT 36',
+      )
+      .all(kind, user.id);
+    return [
+      ...new Map(
+        [
+          ...preview,
+          ...owned.map((r) => JSON.parse(r.data)),
+          ...favorites.map((r) => JSON.parse(r.data)),
+        ].map((p) => [p.id, p]),
+      ).values(),
+    ];
+  }
+  const seo = createSeo({ publicOrigin, indexSite, get, all });
+  let htmlTemplate;
+  let htmlModified;
   const attachedFiles = (value) =>
-    [value?.photo, value?.cover, ...(value?.portfolio || []).map((m) => m.url)].filter(
-      (url) => typeof url === 'string' && url.startsWith('/uploads/'),
-    );
-  function cleanDetachedFiles(previous, userId) {
+    [
+      value?.photo,
+      value?.cover,
+      value?.music?.url,
+      ...(value?.portfolio || []).map((m) => m.url),
+    ].filter((url) => typeof url === 'string' && url.startsWith('/uploads/'));
+  async function cleanDetachedFiles(previous, userId) {
     const candidates = new Set(attachedFiles(previous));
     if (!candidates.size) return;
     const referenced = new Set(
-      db
-        .prepare('SELECT data FROM entities WHERE owner=?')
-        .all(userId)
-        .flatMap((row) => attachedFiles(JSON.parse(row.data))),
+      (await db.prepare('SELECT data FROM entities WHERE owner=?').all(userId)).flatMap((row) =>
+        attachedFiles(JSON.parse(row.data)),
+      ),
     );
     for (const url of candidates) {
       if (referenced.has(url)) continue;
       const filename = url.slice(9);
-      const record = db.prepare('SELECT owner FROM uploads WHERE filename=?').get(filename);
+      const record = await db.prepare('SELECT owner FROM uploads WHERE filename=?').get(filename);
       if (record?.owner !== userId) continue;
       try {
-        fs.rmSync(path.join(uploadDir, filename), { force: true });
-        db.prepare('DELETE FROM uploads WHERE filename=? AND owner=?').run(filename, userId);
+        await fsp.rm(path.join(uploadDir, filename), { force: true });
+        await db.prepare('DELETE FROM uploads WHERE filename=? AND owner=?').run(filename, userId);
       } catch (error) {
         console.error('Не удалось удалить отсоединённый файл:', error.message);
       }
     }
   }
   const rate = new Map();
-  function limit(req, bucket, max = 20) {
-    const key = `${req.socket.remoteAddress}:${bucket}`,
+  async function limit(req, bucket, max = 20) {
+    const remote = req.socket.remoteAddress;
+    const forwarded = req.headers['x-forwarded-for']?.split(',').at(-1)?.trim();
+    const client =
+      trustProxy &&
+      ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remote) &&
+      isIP(forwarded || '')
+        ? forwarded
+        : remote;
+    const identity = bucket === 'auth' ? client : (await current(req))?.id || client;
+    const key = `${identity}:${bucket}`,
       now = Date.now();
     if (rate.size > 10000) for (const [k, v] of rate) if (v.until < now) rate.delete(k);
     const item = rate.get(key);
@@ -155,18 +206,19 @@ export function createApplication({
     }
     if (++item.count > max) fail(429, 'Слишком много запросов. Попробуйте через минуту.');
   }
-  function current(req) {
+  async function current(req) {
+    if (Object.hasOwn(req, 'sessionUser')) return req.sessionUser;
     const token = /(?:^|;\s*)mv_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
     if (!token) return null;
-    const row = db
+    const row = await db
       .prepare(
         'SELECT users.id,users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE token=? AND expires>?',
       )
       .get(hashToken(token), Date.now());
-    return row ? { id: row.id, email: row.email } : null;
+    return (req.sessionUser = row ? { id: row.id, email: row.email } : null);
   }
-  function requireUser(req) {
-    const user = current(req);
+  async function requireUser(req) {
+    const user = await current(req);
     if (!user) fail(401, 'Войдите в аккаунт.');
     return user;
   }
@@ -176,11 +228,11 @@ export function createApplication({
       `mv_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : SESSION_AGE / 1000}${secureCookie ? '; Secure' : ''}`,
     );
   }
-  function publicUrl(value, user, name, media = false) {
+  async function publicUrl(value, user, name, media = false) {
     const url = text(value ?? '', name, 0, 2000);
     if (!url) return '';
     if (url.startsWith('/uploads/')) {
-      const row = db.prepare('SELECT owner FROM uploads WHERE filename=?').get(url.slice(9));
+      const row = await db.prepare('SELECT owner FROM uploads WHERE filename=?').get(url.slice(9));
       if (!row || row.owner !== user.id) fail(400, `${name}: файл не принадлежит вам.`);
       return url;
     }
@@ -197,31 +249,42 @@ export function createApplication({
   function portfolio(value, user) {
     if (!Array.isArray(value) || value.length > 12)
       fail(400, 'В портфолио можно добавить до 12 файлов.');
-    return value.map((item) => {
-      if (!item || !['audio', 'video', 'image'].includes(item.type))
-        fail(400, 'Неизвестный тип медиа.');
-      const url = publicUrl(item.url, user, 'Медиа', true);
-      if (!url) fail(400, 'Добавьте файл или ссылку.');
-      if (url.startsWith('/uploads/')) {
-        const row = db.prepare('SELECT mime FROM uploads WHERE filename=?').get(url.slice(9));
-        if (!row.mime.startsWith(item.type + '/'))
-          fail(400, 'Тип файла не совпадает с типом медиа.');
-      }
-      return {
-        id: text(item.id || randomUUID(), 'ID', 1, 100),
-        title: text(item.title, 'Название', 1, 120),
-        description: text(item.description || '', 'Описание', 0, 500),
-        type: item.type,
-        url,
-      };
-    });
+    return Promise.all(
+      value.map(async (item) => {
+        if (!item || !['audio', 'video', 'image'].includes(item.type))
+          fail(400, 'Неизвестный тип медиа.');
+        const url = await publicUrl(item.url, user, 'Медиа', true);
+        if (!url) fail(400, 'Добавьте файл или ссылку.');
+        if (url.startsWith('/uploads/')) {
+          const row = await db
+            .prepare('SELECT mime FROM uploads WHERE filename=?')
+            .get(url.slice(9));
+          if (!row.mime.startsWith(item.type + '/'))
+            fail(400, 'Тип файла не совпадает с типом медиа.');
+        }
+        return {
+          id: text(item.id || randomUUID(), 'ID', 1, 100),
+          title: text(item.title, 'Название', 1, 120),
+          description: text(item.description || '', 'Описание', 0, 500),
+          type: item.type,
+          url,
+        };
+      }),
+    );
   }
-  function profile(data, user) {
+  async function profile(data, user) {
     if (!['musician', 'specialist'].includes(data.type)) fail(400, 'Выберите тип профиля.');
     if (!['Начинающий', 'Любитель', 'Опытный', 'Профи'].includes(data.experience))
       fail(400, 'Выберите уровень опыта.');
     if (!Array.isArray(data.links || []) || (data.links || []).length > 5)
       fail(400, 'Можно добавить до 5 ссылок.');
+    let music;
+    if (data.music?.url) {
+      const url = await publicUrl(data.music.url, user, 'Музыка');
+      if (!musicSource(url))
+        fail(400, 'Музыка: используйте HTTPS-ссылку на аудио или поддерживаемую площадку.');
+      music = { url, title: text(data.music.title || 'Моя музыка', 'Название трека', 1, 120) };
+    }
     return {
       id: user.id,
       ownerId: user.id,
@@ -234,20 +297,74 @@ export function createApplication({
       experience: data.experience,
       availability: text(data.availability || '', 'Доступность', 0, 200),
       instruments: list(data.instruments || [], 'Навыки'),
-      links: (data.links || []).map((v) => publicUrl(v, user, 'Ссылка')).filter(Boolean),
-      photo: publicUrl(data.photo, user, 'Фото'),
-      cover: publicUrl(data.cover, user, 'Обложка'),
-      portfolio: portfolio(data.portfolio || [], user),
+      links: (
+        await Promise.all((data.links || []).map((v) => publicUrl(v, user, 'Ссылка')))
+      ).filter(Boolean),
+      photo: await publicUrl(data.photo, user, 'Фото'),
+      cover: await publicUrl(data.cover, user, 'Обложка'),
+      portfolio: await portfolio(data.portfolio || [], user),
       openToProjects: Boolean(data.openToProjects),
+      lookingFor: text(data.lookingFor || '', 'Кого ищете', 0, 200),
+      music,
     };
   }
-  function json(res, value, status = 200) {
+  async function json(res, value, status = 200) {
+    let payload = Buffer.from(JSON.stringify(value));
+    if (
+      payload.length > 1024 &&
+      /(?:^|[,\s])gzip(?:[,\s;]|$)/.test(res.req.headers['accept-encoding'] || '')
+    ) {
+      payload = await gzip(payload);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader(
+        'Vary',
+        `${res.getHeader('Vary') ? res.getHeader('Vary') + ', ' : ''}Accept-Encoding`,
+      );
+    }
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': res.getHeader('Cache-Control') || 'no-store',
     });
-    res.end(JSON.stringify(value));
+    res.end(payload);
   }
+  const instanceId = randomUUID();
+  function notModified(req, res, identity) {
+    const tag = `"${instanceId}-${db.revision}-${createHash('sha256')
+      .update(`${req.url}:${identity || 'guest'}`)
+      .digest('hex')
+      .slice(0, 24)}"`;
+    res.setHeader('ETag', tag);
+    res.setHeader('Cache-Control', 'private, no-cache');
+    res.setHeader('Vary', 'Cookie');
+    if (req.headers['if-none-match'] !== tag) return false;
+    res.writeHead(304);
+    res.end();
+    return true;
+  }
+  const handleChats = await createChatRoutes({
+    db,
+    requireUser,
+    body,
+    text,
+    fail,
+    json,
+    limit,
+    notModified,
+    emit: live.emit,
+  });
+  const handleSocial = createSocialRoutes({
+    db,
+    get,
+    put,
+    requireUser,
+    current,
+    body,
+    text,
+    fail,
+    json,
+    limit,
+    emit: live.emit,
+  });
   async function api(req, res, url) {
     const route = url.pathname,
       method = req.method;
@@ -256,101 +373,128 @@ export function createApplication({
         allowed = appOrigin || `${req.socket.encrypted ? 'https' : 'http'}://${req.headers.host}`;
       if (origin && origin !== allowed) fail(403, 'Недопустимый источник запроса.');
     }
-    if (route === '/api/health' && method === 'GET') return json(res, { ok: true });
+    if (route === '/api/health' && method === 'GET') {
+      await db.prepare('SELECT 1 AS ok').get();
+      return json(res, { ok: true, database: db.driver });
+    }
+    if (route === '/api/live' && method === 'GET')
+      return live.connect(req, res, await requireUser(req));
+    if (
+      /^\/api\/(posts\/[^/]+\/(activity|comments|reaction)|groups\/[^/]+\/invite|invites\/[^/]+|notifications|messages\/read)(\/[^/]+)?$/.test(
+        route,
+      )
+    )
+      return handleSocial(req, res, url);
+    const catalogMatch = /^\/api\/catalog\/(profiles|groups|listings|posts|events)$/.exec(route);
+    if (catalogMatch && method === 'GET')
+      return json(res, await catalog(catalogMatch[1], url.searchParams));
+    const detailMatch = /^\/api\/entities\/(profiles|groups|listings|posts|events)\/([^/]+)$/.exec(
+      route,
+    );
+    if (detailMatch && method === 'GET') {
+      const entity = await get(detailMatch[1], detailMatch[2]);
+      if (!entity) fail(404, 'Запись не найдена.');
+      return json(res, entity.value);
+    }
+    if (route === '/api/chats' || route.startsWith('/api/chats/'))
+      return handleChats(req, res, url);
     if (route === '/api/bootstrap' && method === 'GET') {
-      const user = current(req);
+      const user = await current(req);
+      if (notModified(req, res, user?.id)) return;
       return json(res, {
         user,
-        profiles: all('profiles'),
-        groups: all('groups'),
-        listings: all('listings'),
-        posts: all('posts'),
+        profiles: await initial('profiles', user),
+        groups: await initial('groups', user),
+        listings: (await catalog('listings', new URLSearchParams('limit=12'))).items,
+        posts: (await catalog('posts', new URLSearchParams('limit=12'))).items,
         favorites: user
-          ? db.prepare('SELECT kind,entity_id AS id FROM favorites WHERE user_id=?').all(user.id)
+          ? await db
+              .prepare('SELECT kind,entity_id AS id FROM favorites WHERE user_id=?')
+              .all(user.id)
           : [],
       });
     }
     if (['/api/auth/register', '/api/auth/login'].includes(route) && method === 'POST') {
-      limit(req, 'auth', 15);
+      await limit(req, 'auth', 15);
       const data = await body(req);
       const email = text(data.email, 'Email', 3, 254).toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'Проверьте email.');
       const password = text(data.password, 'Пароль', 10, 128);
       let user;
       if (route.endsWith('register')) {
-        if (db.prepare('SELECT id FROM users WHERE email=?').get(email))
+        if (await db.prepare('SELECT id FROM users WHERE email=?').get(email))
           fail(409, 'Этот email уже зарегистрирован.');
         const name = text(data.name, 'Имя', 2, 80),
           salt = randomBytes(16).toString('hex'),
-          derived = await scrypt(password, salt, 64);
+          derived = await derivePassword(password, salt);
         user = { id: randomUUID(), email };
         try {
-          db.prepare('INSERT INTO users VALUES(?,?,?)').run(
-            user.id,
-            email,
-            `${salt}:${derived.toString('hex')}`,
-          );
+          await db.transaction(async () => {
+            await db
+              .prepare('INSERT INTO users VALUES(?,?,?)')
+              .run(user.id, email, `${salt}:${derived.toString('hex')}`);
+            await put.run(
+              'profiles',
+              user.id,
+              user.id,
+              JSON.stringify({
+                id: user.id,
+                ownerId: user.id,
+                type: 'musician',
+                name,
+                city: 'Алматы',
+                genres: [],
+                role: 'Музыкант',
+                description: '',
+                experience: 'Любитель',
+                instruments: [],
+                portfolio: [],
+                links: [],
+                photo: '',
+                cover: '',
+                openToProjects: true,
+              }),
+            );
+          });
         } catch (err) {
-          if (String(err).includes('UNIQUE')) fail(409, 'Этот email уже зарегистрирован.');
+          if (String(err).includes('UNIQUE') || err.code === 'ER_DUP_ENTRY')
+            fail(409, 'Этот email уже зарегистрирован.');
           throw err;
         }
-        put.run(
-          'profiles',
-          user.id,
-          user.id,
-          JSON.stringify({
-            id: user.id,
-            ownerId: user.id,
-            type: 'musician',
-            name,
-            city: 'Алматы',
-            genres: [],
-            role: 'Музыкант',
-            description: '',
-            experience: 'Любитель',
-            instruments: [],
-            portfolio: [],
-            links: [],
-            photo: '',
-            cover: '',
-            openToProjects: true,
-          }),
-        );
       } else {
-        const row = db.prepare('SELECT * FROM users WHERE email=?').get(email);
+        const row = await db.prepare('SELECT * FROM users WHERE email=?').get(email);
         const [salt, expected] = row ? row.password.split(':') : ['0'.repeat(32), '0'.repeat(128)];
-        const derived = await scrypt(password, salt, 64);
+        const derived = await derivePassword(password, salt);
         if (!row || !timingSafeEqual(derived, Buffer.from(expected, 'hex')))
           fail(401, 'Неверный email или пароль.');
         user = { id: row.id, email: row.email };
       }
-      db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
+      await db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
       const token = randomBytes(32).toString('hex');
-      db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(
-        hashToken(token),
-        user.id,
-        Date.now() + SESSION_AGE,
-      );
+      await db
+        .prepare('INSERT INTO sessions VALUES(?,?,?)')
+        .run(hashToken(token), user.id, Date.now() + SESSION_AGE);
       cookie(res, token);
       return json(res, { user }, 200);
     }
     if (route === '/api/auth/logout' && method === 'POST') {
       const token = /mv_session=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1];
-      if (token) db.prepare('DELETE FROM sessions WHERE token=?').run(hashToken(token));
+      if (token) await db.prepare('DELETE FROM sessions WHERE token=?').run(hashToken(token));
       cookie(res, '', true);
       return json(res, { ok: true });
     }
     if (route === '/api/profile' && method === 'PUT') {
-      const user = requireUser(req),
-        value = profile(await body(req), user);
-      const previous = get('profiles', user.id)?.value;
-      put.run('profiles', user.id, user.id, JSON.stringify(value));
-      cleanDetachedFiles(previous, user.id);
+      await limit(req, 'profile', 30);
+      const user = await requireUser(req),
+        value = await profile(await body(req), user);
+      const previous = (await get('profiles', user.id))?.value;
+      await put.run('profiles', user.id, user.id, JSON.stringify(value));
+      await cleanDetachedFiles(previous, user.id);
       return json(res, value);
     }
     if (route === '/api/uploads' && method === 'POST') {
-      const user = requireUser(req);
-      limit(req, 'uploads', 20);
+      const user = await requireUser(req);
+      await limit(req, 'uploads', 20);
       const data = await body(req);
       data.mime =
         {
@@ -381,21 +525,18 @@ export function createApplication({
         'video/webm': () => bytes.subarray(0, 4).equals(Buffer.from([26, 69, 223, 163])),
       };
       if (!signatures[data.mime]()) fail(400, 'Содержимое файла не соответствует формату.');
-      const usage = db
-        .prepare('SELECT filename FROM uploads WHERE owner=?')
-        .all(user.id)
-        .reduce((sum, row) => {
-          try {
-            return sum + fs.statSync(path.join(uploadDir, row.filename)).size;
-          } catch {
-            return sum;
-          }
-        }, 0);
+      const files = await db.prepare('SELECT filename FROM uploads WHERE owner=?').all(user.id);
+      let usage = 0;
+      for (const row of files) {
+        try {
+          usage += (await fsp.stat(path.join(uploadDir, row.filename))).size;
+        } catch {}
+      }
       if (usage + bytes.length > 100 * 1024 * 1024) fail(413, 'Лимит файлов аккаунта — 100 МБ.');
       const id = randomUUID(),
         filename = `${id}.${mediaTypes[data.mime]}`;
-      fs.writeFileSync(path.join(uploadDir, filename), bytes);
-      db.prepare('INSERT INTO uploads VALUES(?,?,?,?)').run(id, user.id, filename, data.mime);
+      await fsp.writeFile(path.join(uploadDir, filename), bytes);
+      await db.prepare('INSERT INTO uploads VALUES(?,?,?,?)').run(id, user.id, filename, data.mime);
       return json(
         res,
         {
@@ -407,31 +548,39 @@ export function createApplication({
         201,
       );
     }
-    const entityMatch = /^\/api\/(groups|listings|posts)(?:\/([^/]+))?$/.exec(route);
+    const entityMatch = /^\/api\/(groups|listings|posts|events)(?:\/([^/]+))?$/.exec(route);
     if (entityMatch && ['POST', 'PUT', 'DELETE'].includes(method)) {
-      const user = requireUser(req),
+      const user = await requireUser(req),
         kind = entityMatch[1],
         id = entityMatch[2];
-      limit(req, 'publish', 50);
+      await limit(req, 'publish', 50);
       if (method !== 'POST') {
-        const existing = get(kind, id || '');
+        const existing = await get(kind, id || '');
         if (!existing) fail(404, 'Запись не найдена.');
         if (existing.owner !== user.id) fail(403, 'Вы можете изменять только свои записи.');
       }
       if (method === 'DELETE') {
-        const previous = get(kind, id)?.value;
-        db.prepare('DELETE FROM entities WHERE kind=? AND id=?').run(kind, id);
-        db.prepare('DELETE FROM favorites WHERE kind=? AND entity_id=?').run(kind, id);
-        cleanDetachedFiles(previous, user.id);
+        const previous = (await get(kind, id))?.value;
+        await db.prepare('DELETE FROM entities WHERE kind=? AND id=?').run(kind, id);
+        await db.prepare('DELETE FROM favorites WHERE kind=? AND entity_id=?').run(kind, id);
+        if (kind === 'posts') {
+          await db.prepare('DELETE FROM post_comments WHERE post_id=?').run(id);
+          await db.prepare('DELETE FROM post_reactions WHERE post_id=?').run(id);
+        }
+        if (kind === 'groups')
+          await db.prepare('DELETE FROM group_invites WHERE group_id=?').run(id);
+        await cleanDetachedFiles(previous, user.id);
         return json(res, { ok: true });
       }
       if ((method === 'POST' && id) || (method === 'PUT' && !id)) fail(400, 'Некорректный адрес.');
       const data = await body(req),
         entityId = method === 'POST' ? randomUUID() : id;
+      const priorEntity = method === 'PUT' ? await get(kind, id) : null;
       let value = {
         id: entityId,
         ownerId: user.id,
-        createdAt: method === 'PUT' ? get(kind, id).value.createdAt : new Date().toISOString(),
+        createdAt:
+          method === 'PUT' ? (await get(kind, id)).value.createdAt : new Date().toISOString(),
       };
       if (kind === 'groups') {
         if (
@@ -447,21 +596,26 @@ export function createApplication({
           city: text(data.city, 'Город', 2, 80),
           genres: list(data.genres, 'Жанры'),
           description: text(data.description, 'Описание', 0, 3000),
-          cover: publicUrl(data.cover, user, 'Обложка'),
+          cover: await publicUrl(data.cover, user, 'Обложка'),
           members: data.members.map((m) => ({
             name: text(m.name, 'Участник', 2, 80),
             role: text(m.role, 'Роль', 2, 80),
+            userId: priorEntity?.value.members?.find(
+              (existing) => existing.name === m.name && existing.role === m.role,
+            )?.userId,
           })),
           openPositions: list(data.openPositions || [], 'Вакансии'),
           rehearsalSchedule: text(data.rehearsalSchedule || '', 'Репетиции', 0, 300),
           collaboration: text(data.collaboration || '', 'Сотрудничество', 0, 300),
-          portfolio: portfolio(data.portfolio || [], user),
+          portfolio: await portfolio(data.portfolio || [], user),
         };
       } else if (kind === 'listings') {
         if (!['musician', 'group', 'specialist'].includes(data.type))
           fail(400, 'Выберите категорию.');
         if (!['онлайн', 'офлайн', 'онлайн/офлайн'].includes(data.format))
           fail(400, 'Выберите формат.');
+        if (data.expiresAt && !Number.isFinite(Date.parse(data.expiresAt)))
+          fail(400, 'Укажите дату окончания.');
         value = {
           ...value,
           type: data.type,
@@ -472,62 +626,118 @@ export function createApplication({
           genres: list(data.genres || [], 'Жанры'),
           format: data.format,
           payment: text(data.payment || '', 'Оплата', 0, 120),
+          expiresAt: data.expiresAt
+            ? new Date(text(data.expiresAt, 'Срок актуальности', 10, 32)).toISOString()
+            : null,
+        };
+      } else if (kind === 'events') {
+        const startsAt = text(data.startsAt, 'Дата встречи', 10, 32);
+        if (!Number.isFinite(Date.parse(startsAt))) fail(400, 'Укажите дату встречи.');
+        value = {
+          ...value,
+          title: text(data.title, 'Название', 3, 160),
+          city: text(data.city, 'Город', 2, 80),
+          description: text(data.description, 'Описание', 10, 3000),
+          place: text(data.place, 'Место', 2, 200),
+          startsAt: new Date(startsAt).toISOString(),
         };
       } else {
         value = {
           ...value,
-          author: get('profiles', user.id)?.value.name || 'Участник',
+          author: (await get('profiles', user.id))?.value.name || 'Участник',
           text: text(data.text, 'Сообщение', 1, 2000),
           tags: list(data.tags || [], 'Теги', 5),
+          portfolio: await portfolio(data.portfolio || [], user),
         };
       }
-      const previous = get(kind, entityId)?.value;
-      put.run(kind, entityId, user.id, JSON.stringify(value));
-      cleanDetachedFiles(previous, user.id);
+      const previous = (await get(kind, entityId))?.value;
+      await put.run(kind, entityId, user.id, JSON.stringify(value));
+      await cleanDetachedFiles(previous, user.id);
       return json(res, value, method === 'POST' ? 201 : 200);
     }
     if (route === '/api/favorites' && method === 'POST') {
-      const user = requireUser(req),
+      const user = await requireUser(req),
         data = await body(req);
       if (
         !['profiles', 'groups'].includes(data.kind) ||
         typeof data.id !== 'string' ||
-        !get(data.kind, data.id)
+        !(await get(data.kind, data.id))
       )
         fail(404, 'Профиль не найден.');
       if (typeof data.saved !== 'boolean') fail(400, 'Укажите состояние избранного.');
       if (data.saved)
-        db.prepare('INSERT OR IGNORE INTO favorites VALUES(?,?,?)').run(
-          user.id,
-          data.id,
-          data.kind,
-        );
+        await db
+          .prepare('INSERT OR IGNORE INTO favorites VALUES(?,?,?)')
+          .run(user.id, data.id, data.kind);
       else
-        db.prepare('DELETE FROM favorites WHERE user_id=? AND entity_id=? AND kind=?').run(
-          user.id,
-          data.id,
-          data.kind,
-        );
+        await db
+          .prepare('DELETE FROM favorites WHERE user_id=? AND entity_id=? AND kind=?')
+          .run(user.id, data.id, data.kind);
       return json(res, { ok: true });
     }
+    if (route === '/api/catalog/favorites' && method === 'GET') {
+      const user = await requireUser(req),
+        page = Number(url.searchParams.get('page') || 1);
+      if (!Number.isSafeInteger(page) || page < 1 || page > 10000) fail(400, 'Неверная страница.');
+      const rows = await db
+        .prepare(
+          'SELECT e.data FROM favorites f JOIN entities e ON e.id=f.entity_id AND e.kind=f.kind WHERE f.user_id=? ORDER BY e.rowid DESC LIMIT 12 OFFSET ?',
+        )
+        .all(user.id, (page - 1) * 12);
+      const total = Number(
+        (await db.prepare('SELECT count(*) AS n FROM favorites WHERE user_id=?').get(user.id)).n,
+      );
+      return json(res, {
+        items: rows.map((r) => JSON.parse(r.data)),
+        total,
+        page,
+        pages: Math.ceil(total / 12),
+      });
+    }
     if (route === '/api/messages' && method === 'GET') {
-      const user = requireUser(req);
+      const user = await requireUser(req);
+      if (notModified(req, res, user.id)) return;
+      const peer = url.searchParams.get('peer');
+      if (peer) {
+        const before = Number(url.searchParams.get('before') || Number.MAX_SAFE_INTEGER);
+        if (!Number.isSafeInteger(before) || before < 1)
+          fail(400, 'Некорректный указатель истории.');
+        const rows = await db
+          .prepare(
+            'SELECT rowid AS sequence,id,sender,receiver,text,created AS createdAt FROM messages WHERE ((sender=? AND receiver=?) OR (sender=? AND receiver=?)) AND rowid<? ORDER BY rowid DESC LIMIT 101',
+          )
+          .all(user.id, peer, peer, user.id, before);
+        return json(res, { messages: rows.slice(0, 100).reverse(), hasMore: rows.length > 100 });
+      }
       return json(
         res,
-        db
+        await db
           .prepare(
-            'SELECT id,sender,receiver,text,created AS createdAt FROM messages WHERE sender=? OR receiver=? ORDER BY created,rowid',
+            'SELECT id,sender,receiver,text,created AS createdAt FROM (SELECT rowid,id,sender,receiver,text,created FROM messages WHERE sender=? OR receiver=? ORDER BY rowid DESC LIMIT 200) recent ORDER BY created,rowid',
           )
           .all(user.id, user.id),
       );
     }
+    if (route === '/api/dialogs' && method === 'GET') {
+      const user = await requireUser(req);
+      const rows = await db
+        .prepare(
+          `SELECT e.data,m.text,m.created FROM (SELECT CASE WHEN sender=? THEN receiver ELSE sender END AS peer,MAX(rowid) AS latest FROM messages WHERE sender=? OR receiver=? GROUP BY CASE WHEN sender=? THEN receiver ELSE sender END ORDER BY latest DESC LIMIT 100) d JOIN entities e ON e.kind='profiles' AND e.id=d.peer JOIN messages m ON m.rowid=d.latest ORDER BY d.latest DESC`,
+        )
+        .all(user.id, user.id, user.id, user.id);
+      const dialogs = rows.map((r) => ({
+        profile: JSON.parse(r.data),
+        last: { text: r.text, createdAt: r.created },
+      }));
+      return json(res, dialogs);
+    }
     if (route === '/api/messages' && method === 'POST') {
-      const user = requireUser(req);
-      limit(req, 'messages', 60);
+      const user = await requireUser(req);
+      await limit(req, 'messages', 60);
       const data = await body(req),
         receiver = text(data.receiver, 'Получатель', 1, 100);
       if (receiver === user.id) fail(400, 'Выберите другого участника.');
-      if (!db.prepare('SELECT id FROM users WHERE id=?').get(receiver))
+      if (!(await db.prepare('SELECT id FROM users WHERE id=?').get(receiver)))
         fail(404, 'Это демо-профиль. Выберите зарегистрированного участника.');
       const value = {
         id: randomUUID(),
@@ -536,35 +746,85 @@ export function createApplication({
         text: text(data.text, 'Сообщение', 1, 2000),
         createdAt: new Date().toISOString(),
       };
-      db.prepare('INSERT INTO messages VALUES(?,?,?,?,?)').run(
-        value.id,
-        user.id,
-        receiver,
-        value.text,
-        value.createdAt,
-      );
+      await db
+        .prepare('INSERT INTO messages VALUES(?,?,?,?,?)')
+        .run(value.id, user.id, receiver, value.text, value.createdAt);
+      live.emit(receiver, 'messages');
+      live.emit(user.id, 'messages');
       return json(res, value, 201);
     }
     fail(404, 'API-маршрут не найден.');
   }
-  const server = http.createServer(async (req, res) => {
+  let inFlight = 0,
+    uploadRequests = 0;
+  const server = http.createServer({ maxHeaderSize: 16384 }, async (req, res) => {
+    const isUpload = req.url.split('?')[0] === '/api/uploads' && req.method === 'POST';
+    const isApi = req.url.startsWith('/api/') && !req.url.startsWith('/api/live');
+    if (isApi && (inFlight >= 100 || (isUpload && uploadRequests >= 2))) {
+      res.writeHead(503, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Retry-After': '3',
+        Connection: 'close',
+      });
+      return res.end(JSON.stringify({ error: 'Сервер занят. Повторите через несколько секунд.' }));
+    }
+    if (isApi) {
+      inFlight++;
+      if (isUpload) uploadRequests++;
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
+        inFlight--;
+        if (isUpload) uploadRequests--;
+      };
+      res.once('finish', release);
+      res.once('close', release);
+    }
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: http: data:; media-src 'self' https: http: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com https://w.soundcloud.com https://open.spotify.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: http: data:; media-src 'self' https: http: blob:; connect-src 'self' https:; frame-src https://www.youtube-nocookie.com https://w.soundcloud.com https://open.spotify.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     );
     try {
-      const url = new URL(req.url, 'http://localhost');
+      if (!req.url.startsWith('/')) fail(400, 'Некорректный адрес запроса.');
+      const url = new URL('http://localhost' + req.url);
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       if (!['GET', 'HEAD'].includes(req.method)) fail(405, 'Метод не поддерживается.');
+      if (
+        url.pathname === '/index.html' ||
+        (url.pathname.length > 1 &&
+          url.pathname.endsWith('/') &&
+          !url.pathname.startsWith('/uploads/'))
+      ) {
+        const canonicalPath =
+          url.pathname === '/index.html' ? '/' : '/' + url.pathname.replace(/^\/+|\/+$/g, '');
+        res.writeHead(308, { Location: canonicalPath + url.search });
+        return res.end();
+      }
+      if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') {
+        res.writeHead(200, {
+          'Content-Type': url.pathname.endsWith('.xml')
+            ? 'application/xml; charset=utf-8'
+            : 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        });
+        return res.end(
+          req.method === 'HEAD'
+            ? undefined
+            : url.pathname.endsWith('.xml')
+              ? await seo.sitemap()
+              : seo.robots(),
+        );
+      }
       let filename, mime;
       if (url.pathname.startsWith('/uploads/')) {
         const name = url.pathname.slice(9);
         if (!/^[a-f0-9-]+\.(jpg|png|webp|mp3|wav|ogg|mp4|webm)$/.test(name))
           fail(404, 'Файл не найден.');
-        const record = db.prepare('SELECT mime FROM uploads WHERE filename=?').get(name);
+        const record = await db.prepare('SELECT mime FROM uploads WHERE filename=?').get(name);
         if (!record) fail(404, 'Файл не найден.');
         filename = path.join(uploadDir, name);
         mime = record.mime;
@@ -597,6 +857,21 @@ export function createApplication({
         mime = mimeTypes[path.extname(filename)] || 'application/octet-stream';
       }
       const size = fs.statSync(filename).size;
+      if (filename.endsWith('index.html')) {
+        const modified = fs.statSync(filename).mtimeMs;
+        if (!htmlTemplate || htmlModified !== modified) {
+          htmlTemplate = fs.readFileSync(filename, 'utf8');
+          htmlModified = modified;
+        }
+        const rendered = await seo.render(htmlTemplate, url.pathname, Boolean(url.search));
+        res.writeHead(rendered.status, {
+          'Content-Type': mime,
+          'Content-Length': Buffer.byteLength(rendered.html),
+          'Cache-Control': 'no-cache',
+          'X-Robots-Tag': rendered.robots,
+        });
+        return res.end(req.method === 'HEAD' ? undefined : rendered.html);
+      }
       let start = 0,
         end = size - 1,
         status = 200;
@@ -619,7 +894,11 @@ export function createApplication({
         'Content-Type': mime,
         'Content-Length': end - start + 1,
         'Accept-Ranges': 'bytes',
-        'Cache-Control': filename.endsWith('index.html') ? 'no-cache' : 'public, max-age=3600',
+        'Cache-Control': filename.endsWith('index.html')
+          ? 'no-cache'
+          : url.pathname.startsWith('/assets/')
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=3600',
       });
       if (req.method === 'HEAD') return res.end();
       const stream = fs.createReadStream(filename, { start, end });
@@ -637,15 +916,22 @@ export function createApplication({
       );
     }
   });
+  server.requestTimeout = 30000;
+  server.headersTimeout = 15000;
+  server.keepAliveTimeout = 5000;
+  server.maxRequestsPerSocket = 1000;
   return {
     server,
-    db,
-    close: () =>
-      new Promise((resolve) =>
-        server.close(() => {
-          db.close();
+    db: db.raw || db,
+    database: db,
+    close: () => {
+      live.close();
+      return new Promise((resolve) =>
+        server.close(async () => {
+          await db.close();
           resolve();
         }),
-      ),
+      );
+    },
   };
 }

@@ -1,4 +1,4 @@
-import { Empty } from '../components/UI';
+import { Empty } from '@/components/UI';
 export function NotFoundPage() {
   return (
     <div className="page-shell container">

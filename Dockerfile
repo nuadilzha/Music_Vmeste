@@ -10,8 +10,11 @@ WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3001
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/server ./server
-COPY --from=build --chown=node:node /app/package.json ./package.json
-RUN mkdir data uploads && chown node:node data uploads
+COPY --from=build --chown=node:node /app/config ./config
+COPY --from=build --chown=node:node /app/src/shared/seo.ts ./src/shared/seo.ts
+COPY --from=build --chown=node:node /app/src/shared/music.ts ./src/shared/music.ts
+COPY --from=build --chown=node:node /app/package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force && mkdir data uploads && chown node:node data uploads
 USER node
 EXPOSE 3001
 VOLUME ["/app/data", "/app/uploads"]

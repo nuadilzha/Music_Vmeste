@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-const data = await import('../src/data/demoData.ts');
-fs.mkdirSync('server', { recursive: true });
+import { projectPath } from '../config/paths.mjs';
+const data = await import('../server/fixtures/demoData.ts');
 fs.writeFileSync(
-  'server/seed.json',
+  projectPath('server/seed.json'),
   JSON.stringify(
     {
       profiles: [...data.demoProfiles, ...data.demoSpecialists],

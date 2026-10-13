@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, useApp, RequestError, type Message } from '../lib/api';
-import { Avatar, Empty, LoginRequired, formatDate } from '../components/UI';
+import { api } from '@/shared/api';
+import { useApp } from '@/app/AppProvider';
+import type { Message, Profile } from '@/shared/types';
+import { Avatar, Empty, LoginRequired, formatDate } from '@/components/UI';
+import { useEntity } from '@/shared/hooks';
+type History = { messages: (Message & { sequence: number })[]; hasMore: boolean };
+type Dialog = { profile: Profile; last: { text: string; createdAt: string } };
 export function MessagesPage() {
   const { data } = useApp();
   return (
-    <div className="page-shell container">
+    <div className="page-shell container messages-page">
       <div className="section-header">
         <div>
           <div className="eyebrow">Первый шаг к совместной музыке</div>
           <h1>Сообщения</h1>
         </div>
+        <Link className="ghost-btn" to="/chats">
+          Общий чат и чаты команды
+        </Link>
       </div>
       {data.user ? (
         <Inbox key={data.user.id} userId={data.user.id} />
@@ -21,64 +29,117 @@ export function MessagesPage() {
   );
 }
 function Inbox({ userId }: { userId: string }) {
-  const { data, notice, refresh } = useApp();
+  const { data, notice } = useApp();
   const [params, setParams] = useSearchParams();
   const selected = params.get('to') || '';
-  const [messages, setMessages] = useState<Message[]>([]),
+  const [dialogs, setDialogs] = useState<Dialog[]>([]),
+    [messages, setMessages] = useState<History['messages']>([]),
+    [hasMore, setHasMore] = useState(false),
     [error, setError] = useState(''),
     [text, setText] = useState(''),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [olderBusy, setOlderBusy] = useState(false);
+  const { value: peer } = useEntity<Profile>(
+    'profiles',
+    selected || undefined,
+    data.profiles.find((p) => p.id === selected),
+  );
+  const valid = Boolean(peer?.ownerId && peer.id !== userId);
   const end = useRef<HTMLDivElement>(null);
+  const currentPeer = useRef(selected);
+  currentPeer.current = selected;
   useEffect(() => {
-    let stopped = false;
+    setMessages([]);
+    setText('');
+    setHasMore(false);
+    setError('');
+    let stopped = false,
+      loading = false,
+      firstLoad = true;
     const controller = new AbortController();
-    const load = async () => {
+    async function load() {
+      if (loading) return;
+      loading = true;
       try {
-        const next = await api<Message[]>('/messages', 'GET', undefined, controller.signal);
-        if (!stopped) {
+        const next = await api<Dialog[]>('/dialogs', 'GET', undefined, controller.signal);
+        if (stopped) return;
+        setDialogs(next.filter((d) => d.profile));
+        if (selected) {
+          const history = await api<History>(
+            `/messages?peer=${encodeURIComponent(selected)}`,
+            'GET',
+            undefined,
+            controller.signal,
+          );
+          if (stopped) return;
           setMessages((old) => {
-            const byId = new Map([...old, ...next].map((m) => [m.id, m]));
-            return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+            const byId = new Map([...old, ...history.messages].map((m) => [m.id, m]));
+            return [...byId.values()].sort((a, b) => a.sequence - b.sequence);
           });
-          setError('');
+          if (firstLoad) {
+            setHasMore(history.hasMore);
+            firstLoad = false;
+          }
+          const incoming = [...history.messages].reverse().find((m) => m.receiver === userId);
+          if (incoming && !document.hidden) {
+            await api('/messages/read', 'POST', { peer: selected, messageId: incoming.id });
+            if (!stopped) window.dispatchEvent(new window.Event('music-vmeste:read'));
+          }
         }
+        setError('');
       } catch (e) {
-        if (!stopped) {
-          setError((e as Error).message);
-          if (e instanceof RequestError && e.status === 401) void refresh().catch(() => {});
-        }
+        if (!stopped) setError((e as Error).message);
+      } finally {
+        loading = false;
       }
-    };
+    }
     void load();
-    const timer = window.setInterval(() => {
+    const update = () => {
       if (!document.hidden) void load();
-    }, 4000);
+    };
+    const timer = window.setInterval(update, 30000);
+    window.addEventListener('music-vmeste:update', update);
+    window.addEventListener('focus', update);
     return () => {
       stopped = true;
       controller.abort();
-      clearInterval(timer);
+      window.clearInterval(timer);
+      window.removeEventListener('music-vmeste:update', update);
+      window.removeEventListener('focus', update);
     };
-  }, [refresh]);
-  const peer = data.profiles.find((p) => p.id === selected && p.ownerId && p.id !== userId);
-  const ids = [...new Set(messages.map((m) => (m.sender === userId ? m.receiver : m.sender)))];
-  if (peer && !ids.includes(peer.id)) ids.unshift(peer.id);
-  const thread = messages.filter((m) => m.sender === selected || m.receiver === selected);
-  const latestId = thread.at(-1)?.id;
+  }, [selected, userId]);
+  const latest = messages.at(-1)?.id;
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });
-  }, [selected, latestId]);
-  useEffect(() => {
-    setText('');
-  }, [selected]);
+  }, [latest]);
+  async function older() {
+    const first = messages[0]?.sequence;
+    if (!first) return;
+    const target = selected;
+    setOlderBusy(true);
+    try {
+      const history = await api<History>(
+        `/messages?peer=${encodeURIComponent(target)}&before=${first}`,
+      );
+      if (currentPeer.current !== target) return;
+      setMessages((old) => [...history.messages, ...old]);
+      setHasMore(history.hasMore);
+    } catch (e) {
+      notice((e as Error).message, true);
+    } finally {
+      setOlderBusy(false);
+    }
+  }
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (!peer) return;
+    if (!valid) return;
+    const target = selected,
+      content = text;
     setBusy(true);
     try {
-      const m = await api<Message>('/messages', 'POST', { receiver: peer.id, text });
-      setMessages((old) => (old.some((x) => x.id === m.id) ? old : [...old, m]));
-      setText('');
-      setError('');
+      await api<Message>('/messages', 'POST', { receiver: target, text: content });
+      if (currentPeer.current === target) setText('');
+      window.dispatchEvent(new window.Event('music-vmeste:update'));
     } catch (e) {
       notice((e as Error).message, true);
     } finally {
@@ -92,37 +153,39 @@ function Inbox({ userId }: { userId: string }) {
           {error} Повторяем подключение…
         </p>
       )}
-      <div className="inbox">
+      <div className={`inbox ${selected ? 'has-selection' : ''}`}>
         <aside className="panel-card conversation-list">
           <h2>Диалоги</h2>
-          {ids.length ? (
-            ids.map((id) => {
-              const p = data.profiles.find((p) => p.id === id);
-              const last = messages.filter((m) => m.sender === id || m.receiver === id).at(-1);
-              return (
-                <button
-                  key={id}
-                  className={`conversation ${selected === id ? 'active' : ''}`}
-                  onClick={() => setParams({ to: id })}
-                >
-                  <Avatar name={p?.name || 'Участник'} photo={p?.photo} />
-                  <div>
-                    <strong>{p?.name || 'Участник'}</strong>
-                    <span>{last?.text || 'Начните знакомство'}</span>
-                  </div>
-                </button>
-              );
-            })
-          ) : (
+          {dialogs.map((d) => (
+            <button
+              key={d.profile.id}
+              className={`conversation ${selected === d.profile.id ? 'active' : ''}`}
+              onClick={() => setParams({ to: d.profile.id })}
+            >
+              <Avatar name={d.profile.name} photo={d.profile.photo} />
+              <div>
+                <strong>{d.profile.name}</strong>
+                <span>{d.last.text}</span>
+              </div>
+            </button>
+          ))}
+          {!dialogs.length && (
             <p className="muted">Откройте профиль участника и нажмите «Написать».</p>
           )}
           <Link className="link-btn" to="/search?real=1">
             Найти участников ↗
           </Link>
         </aside>
-        {peer ? (
+        {valid && peer ? (
           <section className="chat-panel">
             <div className="chat-header">
+              <button
+                className="icon-btn mobile-back"
+                aria-label="К списку диалогов"
+                onClick={() => setParams({})}
+              >
+                ←
+              </button>
               <Avatar name={peer.name} photo={peer.photo} />
               <Link to={`/profile/${peer.id}`}>
                 <strong>{peer.name}</strong>
@@ -130,13 +193,20 @@ function Inbox({ userId }: { userId: string }) {
               </Link>
             </div>
             <div className="chat-messages" role="log" aria-label="Переписка">
-              {!thread.length && (
+              {hasMore && (
+                <button className="ghost-btn" disabled={olderBusy} onClick={() => void older()}>
+                  {olderBusy ? 'Загружаем…' : 'Показать ранние сообщения'}
+                </button>
+              )}
+              {!messages.length && (
                 <p className="muted">Расскажите о своей идее и предложите познакомиться.</p>
               )}
-              {thread.map((m) => (
+              {messages.map((m) => (
                 <div className={`chat-bubble ${m.sender === userId ? 'mine' : ''}`} key={m.id}>
                   <p>{m.text}</p>
-                  <time dateTime={m.createdAt}>{formatDate(m.createdAt)}</time>
+                  <time dateTime={m.createdAt}>
+                    {formatDate(m.createdAt)} {m.sender === userId ? '· Отправлено' : ''}
+                  </time>
                 </div>
               ))}
               <div ref={end} />
@@ -162,11 +232,7 @@ function Inbox({ userId }: { userId: string }) {
         ) : (
           <Empty
             title={selected ? 'Получатель недоступен' : 'Начните разговор'}
-            text={
-              selected
-                ? 'Связаться можно с другим зарегистрированным участником.'
-                : 'Выберите диалог или найдите участника для нового проекта.'
-            }
+            text="Выберите диалог или найдите участника для нового проекта."
             to="/search?real=1"
           />
         )}

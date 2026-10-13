@@ -23,7 +23,6 @@ console.log(
 const html = await get(appOrigin);
 const scriptUrl = /<script\b[^>]*\bsrc="([^"]+)"/.exec(html)?.[1];
 assert(scriptUrl, 'Built client script is missing');
-const bundle = await get(new URL(scriptUrl, appOrigin));
 const errors = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on('jsdomError', (error) => errors.push(error.message));
@@ -37,15 +36,39 @@ try {
   dom.window.fetch = (url, options) => fetch(new URL(url, appOrigin), options);
   dom.window.scrollTo = () => {};
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
-  const clientModule = new SourceTextModule(bundle, {
-    context: dom.getInternalVMContext(),
-    initializeImportMeta(meta) {
-      meta.url = new URL(scriptUrl, appOrigin).href;
-    },
-  });
-  await clientModule.link(() => {
-    throw new Error('Unexpected external import in built client');
-  });
+  const modules = new Map();
+  const linker = (specifier, reference) => loadModule(new URL(specifier, reference.identifier));
+  function loadModule(url) {
+    assert.equal(
+      url.origin,
+      new URL(appOrigin).origin,
+      'Built code must come from the local application',
+    );
+    assert(/^\/assets\/[^/]+\.js$/.test(url.pathname), 'Unexpected built module path');
+    if (!modules.has(url.href))
+      modules.set(
+        url.href,
+        get(url).then(
+          (source) =>
+            new SourceTextModule(source, {
+              identifier: url.href,
+              context: dom.getInternalVMContext(),
+              initializeImportMeta(meta) {
+                meta.url = url.href;
+              },
+              async importModuleDynamically(specifier, reference) {
+                const module = await linker(specifier, reference);
+                if (module.status === 'unlinked') await module.link(linker);
+                if (module.status === 'linked') await module.evaluate();
+                return module;
+              },
+            }),
+        ),
+      );
+    return modules.get(url.href);
+  }
+  const clientModule = await loadModule(new URL(scriptUrl, appOrigin));
+  await clientModule.link(linker);
   await clientModule.evaluate();
   const deadline = Date.now() + 10000;
   while (

@@ -1,15 +1,29 @@
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
-import { api, useApp, type Group } from '../lib/api';
-import { Avatar, Cover, Empty, Portfolio, LoginRequired, splitList } from '../components/UI';
-import { ImageField, MediaEditor } from '../components/MediaEditor';
+import { api } from '@/shared/api';
+import { useApp } from '@/app/AppProvider';
+import type { Group } from '@/shared/types';
+import { Avatar, Cover, Empty, Portfolio, LoginRequired, splitList } from '@/components/UI';
+import { ImageField, MediaEditor } from '@/components/MediaEditor';
+import { useEntity } from '@/shared/hooks';
+import { GroupInvite } from '@/components/GroupInvite';
 export function GroupPage() {
   const { id } = useParams();
   const { data, toggleFavorite, refresh, notice } = useApp();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const g = data.groups.find((p) => p.id === id);
+  const { value: g, loading } = useEntity<Group>(
+    'groups',
+    id,
+    data.groups.find((p) => p.id === id),
+  );
+  if (loading)
+    return (
+      <div className="page-shell container" role="status">
+        Загружаем группу…
+      </div>
+    );
   if (!g)
     return (
       <div className="page-shell container">
@@ -104,6 +118,7 @@ export function GroupPage() {
         </aside>
       </div>
       <Portfolio items={g.portfolio} />
+      {mine && <GroupInvite groupId={g.id} />}
       {mine && (
         <div className="delete-zone">
           {deleting ? (
@@ -129,7 +144,17 @@ export function GroupPage() {
 export function GroupEditorPage() {
   const { id } = useParams();
   const { data } = useApp();
-  const initial = data.groups.find((g) => g.id === id);
+  const { value: initial, loading } = useEntity<Group>(
+    'groups',
+    id,
+    data.groups.find((g) => g.id === id),
+  );
+  if (id && loading)
+    return (
+      <div className="page-shell container" role="status">
+        Загружаем группу…
+      </div>
+    );
   if (!data.user)
     return (
       <div className="page-shell container">

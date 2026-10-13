@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Heart, MapPin, ArrowUpRight } from 'lucide-react';
-import { useApp, type Profile, type Group } from '../lib/api';
-import { getAccentForName, type MediaItem } from '../data/demoData';
+import { Heart, MapPin, ArrowUpRight, AudioLines } from 'lucide-react';
+import { MusicPlayer, stopOtherPlayers } from './MusicPlayer';
+import { useApp } from '@/app/AppProvider';
+import type { Profile, Group } from '@/shared/types';
+import { getAccentForName } from '@/shared/catalog';
+import type { MediaItem } from '@/shared/types';
 import { useState } from 'react';
 export const splitList = (value: string) =>
   value
@@ -17,14 +20,20 @@ export function Avatar({
   photo?: string;
   large?: boolean;
 }) {
-  const [broken, setBroken] = useState(false);
+  const [brokenPhoto, setBrokenPhoto] = useState<string>();
   return (
     <div
       className={`avatar ${large ? 'avatar-xl' : ''}`}
       style={{ background: getAccentForName(name) }}
     >
-      {photo && !broken ? (
-        <img src={photo} alt="" onError={() => setBroken(true)} />
+      {photo && photo !== brokenPhoto ? (
+        <img
+          src={photo}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setBrokenPhoto(photo)}
+        />
       ) : (
         name.charAt(0).toUpperCase()
       )}
@@ -34,13 +43,20 @@ export function Avatar({
 export function Cover({ url, name }: { url?: string; name: string }) {
   return (
     <div
-      className="card-banner"
+      className={`card-banner ${url ? '' : 'cover-placeholder'}`}
       style={{
         backgroundImage: url
           ? `linear-gradient(0deg,rgba(15,18,23,.35),transparent),url(${JSON.stringify(url)})`
           : getAccentForName(name),
       }}
-    />
+    >
+      {!url && (
+        <>
+          <AudioLines size={44} strokeWidth={1} />
+          <span>FIND YOUR SOUND</span>
+        </>
+      )}
+    </div>
   );
 }
 export function EntityCard({ item }: { item: Profile | Group }) {
@@ -74,11 +90,33 @@ export function EntityCard({ item }: { item: Profile | Group }) {
               </span>
             ))}
           </div>
+          <div className="card-status">
+            {'openPositions' in item ? (
+              item.openPositions.length ? (
+                `Ищут: ${item.openPositions.slice(0, 2).join(', ')}`
+              ) : (
+                'Состав собран'
+              )
+            ) : item.openToProjects ? (
+              <>
+                <span className="status-dot" /> Открыт к проектам
+              </>
+            ) : (
+              'Сейчас занят'
+            )}
+          </div>
           <p className="card-description">
-            {item.description || 'Знакомьтесь с новым участником сообщества.'}
+            {(!group && item.lookingFor) ||
+              item.description ||
+              'Знакомьтесь с новым участником сообщества.'}
           </p>
         </div>
       </Link>
+      {item.portfolio.find((m) => m.type === 'audio') && (
+        <div className="card-audio">
+          <MusicPlayer track={item.portfolio.find((m) => m.type === 'audio')!} />
+        </div>
+      )}
       <div className="card-actions">
         <Link className="link-btn" to={href}>
           Подробнее <ArrowUpRight size={15} />
@@ -133,27 +171,53 @@ export function LoginRequired({
   );
 }
 export function Portfolio({ items }: { items: MediaItem[] }) {
+  const [filter, setFilter] = useState('all');
   return (
     <section className="panel-card">
       <h2>Портфолио</h2>
+      {items.length > 1 && (
+        <div className="tags" role="group" aria-label="Тип работы">
+          {[
+            ['all', 'Все работы'],
+            ['audio', 'Аудио'],
+            ['video', 'Видео'],
+            ['image', 'Фото'],
+          ].map(([v, t]) => (
+            <button
+              key={v}
+              className={`tag ${filter === v ? 'active' : ''}`}
+              onClick={() => setFilter(v)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
       {items.length ? (
         <div className="portfolio-grid">
-          {items.map((m) => (
-            <article className="media-card" key={m.id}>
-              <h3>{m.title}</h3>
-              {m.type === 'audio' ? (
-                <audio controls preload="none" src={m.url} />
-              ) : m.type === 'video' ? (
-                <video controls preload="metadata" src={m.url} />
-              ) : (
-                <img loading="lazy" src={m.url} alt={m.title} />
-              )}
-              <p className="muted">{m.description}</p>
-              <a className="link-btn" href={m.url} target="_blank" rel="noopener noreferrer">
-                Открыть файл ↗
-              </a>
-            </article>
-          ))}
+          {items
+            .filter((m) => filter === 'all' || m.type === filter)
+            .map((m) => (
+              <article className="media-card" key={m.id}>
+                <h3>{m.title}</h3>
+                {m.type === 'audio' ? (
+                  <MusicPlayer track={m} waveform />
+                ) : m.type === 'video' ? (
+                  <video
+                    controls
+                    preload="metadata"
+                    src={m.url}
+                    onPlay={(e) => stopOtherPlayers(e.currentTarget)}
+                  />
+                ) : (
+                  <img loading="lazy" src={m.url} alt={m.title} />
+                )}
+                <p className="muted">{m.description}</p>
+                <a className="link-btn" href={m.url} target="_blank" rel="noopener noreferrer">
+                  Открыть файл ↗
+                </a>
+              </article>
+            ))}
         </div>
       ) : (
         <p className="muted">Работы ещё не добавлены.</p>
