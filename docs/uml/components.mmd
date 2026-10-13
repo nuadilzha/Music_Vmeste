@@ -1,0 +1,57 @@
+flowchart LR
+  subgraph client["Клиентское приложение · React + TypeScript"]
+    routes["App.tsx<br/>маршруты React Router"]
+    pages["Страницы и сценарии<br/>src/pages"]
+    shared["Общие компоненты<br/>src/components"]
+    state["AppProvider<br/>снимок, сессия, уведомления"]
+    apiClient["api.tsx<br/>fetch /api, same-origin credentials"]
+
+    routes --> pages
+    routes --> shared
+    pages --> shared
+    pages --> state
+    state --> apiClient
+  end
+
+  httpApi["HTTP API<br/>/api/*"]
+  staticFiles["Раздача сборки и SPA fallback"]
+  mediaFiles["Раздача локальных файлов<br/>/uploads/*"]
+
+  subgraph server["Серверное приложение · Node.js"]
+    entry["server/index.mjs<br/>запуск и остановка"]
+    app["server/app.mjs<br/>HTTP-маршрутизация и проверки"]
+    auth["Сессии и авторизация"]
+    entityLogic["Профили, группы,<br/>объявления и сообщество"]
+    messaging["Личные сообщения и избранное"]
+    uploadLogic["Валидация и хранение медиа"]
+    persistence["SQLite и файловая система"]
+
+    entry --> app
+    app --> auth
+    app --> entityLogic
+    app --> messaging
+    app --> uploadLogic
+    auth --> persistence
+    entityLogic --> persistence
+    messaging --> persistence
+    uploadLogic --> persistence
+  end
+
+  sqlite[("data/music.sqlite<br/>SQLite")]
+  uploads[("uploads/<br/>постоянные медиафайлы")]
+  seed["server/seed.json<br/>начальные демо-записи"]
+  dist["dist/<br/>сборка клиента"]
+  vite["Vite dev server<br/>прокси /api и /uploads"]
+
+  apiClient -. "HTTP, JSON, cookie" .-> httpApi
+  httpApi --> app
+  app --> staticFiles
+  app --> mediaFiles
+  persistence --> sqlite
+  persistence --> uploads
+  seed -. "добавляет отсутствующие демо-записи" .-> persistence
+  staticFiles --> dist
+  vite -. "только разработка: проксирует запросы" .-> app
+
+  classDef component fill:#eff6ff,stroke:#2563eb,color:#0f172a
+  class routes,pages,shared,state,apiClient,entry,app,auth,entityLogic,messaging,uploadLogic,persistence component

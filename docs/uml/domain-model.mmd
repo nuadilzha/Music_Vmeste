@@ -1,0 +1,130 @@
+classDiagram
+  class Account {
+    +id: string
+    +email: string
+    +password: salt плюс scrypt-хеш
+  }
+
+  class Session {
+    +token: хеш токена
+    +user_id: string
+    +expires: timestamp
+  }
+
+  class Profile {
+    +id: string
+    +ownerId: string или null
+    +type: musician | specialist
+    +name: string
+    +city: string
+    +role: string
+    +genres: string[]
+    +description: string
+    +experience: string
+    +availability: string
+    +instruments: string[]
+    +links: string[]
+    +photo: URL
+    +cover: URL
+    +openToProjects: boolean
+  }
+
+  class Group {
+    +id: string
+    +ownerId: string или null
+    +name: string
+    +city: string
+    +genres: string[]
+    +description: string
+    +cover: URL
+    +members: MemberInfo[]
+    +openPositions: string[]
+    +rehearsalSchedule: string
+    +collaboration: string
+    +createdAt: timestamp
+  }
+
+  class MemberInfo {
+    +name: string
+    +role: string
+  }
+
+  class Listing {
+    +id: string
+    +ownerId: string или null
+    +type: musician | group | specialist
+    +title: string
+    +city: string
+    +description: string
+    +role: string
+    +genres: string[]
+    +format: string
+    +payment: string
+    +createdAt: timestamp
+  }
+
+  class Post {
+    +id: string
+    +ownerId: string или null
+    +author: string
+    +text: string
+    +tags: string[]
+    +createdAt: timestamp
+  }
+
+  class MediaItem {
+    +id: string
+    +title: string
+    +description: string
+    +type: audio | video | image
+    +url: string
+  }
+
+  class Upload {
+    +id: string
+    +owner: string
+    +filename: string
+    +mime: string
+  }
+
+  class Favorite {
+    +user_id: string
+    +kind: profiles | groups
+    +entity_id: string
+  }
+
+  class Message {
+    +id: string
+    +sender: string
+    +receiver: string
+    +text: string
+    +createdAt: timestamp
+  }
+
+  class EntityRecord {
+    +kind: profiles | groups | listings | posts
+    +id: string
+    +owner: string или null
+    +data: JSON
+  }
+
+  Account "1" -- "0..*" Session : sessions.user_id
+  Account "0..1" -- "0..1" Profile : владелец; ID профиля совпадает с ID аккаунта
+  Account "0..1" -- "0..*" Group : entities.owner
+  Account "0..1" -- "0..*" Listing : entities.owner
+  Account "0..1" -- "0..*" Post : entities.owner
+  Account "1" -- "0..*" Upload : uploads.owner
+  Account "1" -- "0..*" Favorite : favorites.user_id
+  Account "1" <-- "0..*" Message : sender
+  Account "1" <-- "0..*" Message : receiver
+
+  Group "1" *-- "0..20" MemberInfo : members
+  Profile "1" *-- "0..12" MediaItem : portfolio
+  Group "1" *-- "0..12" MediaItem : portfolio
+  Favorite ..> Profile : kind + entity_id
+  Favorite ..> Group : kind + entity_id
+
+  EntityRecord ..> Profile : kind = profiles
+  EntityRecord ..> Group : kind = groups
+  EntityRecord ..> Listing : kind = listings
+  EntityRecord ..> Post : kind = posts

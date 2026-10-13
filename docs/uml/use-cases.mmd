@@ -1,0 +1,45 @@
+flowchart LR
+  visitor["«actor» Посетитель"]
+  member["«actor» Зарегистрированный участник"]
+
+  subgraph system["«system» Музыка вместе"]
+    browse(["Просматривать каталог и главную"])
+    search(["Искать и фильтровать профили"])
+    viewProfile(["Просматривать профиль"])
+    viewGroups(["Просматривать группы"])
+    viewListings(["Просматривать объявления"])
+    viewCommunity(["Просматривать ленту сообщества"])
+    signUp(["Зарегистрироваться или войти"])
+    editProfile(["Создавать и редактировать свой профиль"])
+    uploadMedia(["Загружать фото и медиа портфолио"])
+    manageGroups(["Создавать, редактировать и удалять свои группы"])
+    manageListings(["Публиковать, редактировать и удалять свои объявления"])
+    managePosts(["Публиковать и удалять свои записи"])
+    favorites(["Добавлять профили и группы в избранное"])
+    messages(["Отправлять и получать личные сообщения"])
+    signOut(["Выйти из аккаунта"])
+  end
+
+  visitor --- browse
+  visitor --- search
+  visitor --- viewProfile
+  visitor --- viewGroups
+  visitor --- viewListings
+  visitor --- viewCommunity
+  visitor --- signUp
+
+  member -. "«generalization»" .-> visitor
+  member --- editProfile
+  member --- uploadMedia
+  member --- manageGroups
+  member --- manageListings
+  member --- managePosts
+  member --- favorites
+  member --- messages
+  member --- signOut
+
+  accessNote["Требуется активная сессия"]
+  accessNote -.-> member
+
+  classDef actor fill:#fff,stroke:#334155,stroke-width:1.5px
+  class visitor,member actor

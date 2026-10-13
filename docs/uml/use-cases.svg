@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1320" viewBox="0 0 1400 1320">
+<rect width="100%" height="100%" fill="#f8fafc"/>
+<style>text{font-family:"Segoe UI",Arial,sans-serif;fill:#172554}.title{font-size:28px;font-weight:700}.sub{font-size:15px;fill:#64748b}.boundary{fill:#fff;stroke:#94a3b8;stroke-width:2}.public{fill:#eff6ff;stroke:#2563eb;stroke-width:2}.member{fill:#ecfdf5;stroke:#0f766e;stroke-width:2}.label{font-size:15px}.actorline{stroke:#64748b;stroke-width:1.4;fill:none}.actortext{font-size:14px;font-weight:600}.group{font-size:16px;font-weight:700}</style>
+<text class="title" x="35" y="46">Use-case diagram</text>
+<text class="sub" x="35" y="73">Visitor and registered-member capabilities</text>
+<rect class="boundary" x="250" y="105" width="1115" height="1175" rx="20"/><text class="group" x="278" y="137">Music Together | system boundary</text>
+<line class="actorline" x1="168" y1="445" x2="295" y2="200"/>
+<line class="actorline" x1="168" y1="445" x2="745" y2="200"/>
+<line class="actorline" x1="168" y1="445" x2="295" y2="312"/>
+<line class="actorline" x1="168" y1="445" x2="745" y2="312"/>
+<line class="actorline" x1="168" y1="445" x2="295" y2="424"/>
+<line class="actorline" x1="168" y1="445" x2="745" y2="424"/>
+<line class="actorline" x1="168" y1="445" x2="295" y2="536"/>
+<line class="actorline" x1="168" y1="990" x2="295" y2="760"/>
+<line class="actorline" x1="168" y1="990" x2="745" y2="760"/>
+<line class="actorline" x1="168" y1="990" x2="295" y2="872"/>
+<line class="actorline" x1="168" y1="990" x2="745" y2="872"/>
+<line class="actorline" x1="168" y1="990" x2="295" y2="984"/>
+<line class="actorline" x1="168" y1="990" x2="745" y2="984"/>
+<line class="actorline" x1="168" y1="990" x2="295" y2="1096"/>
+<line class="actorline" x1="168" y1="990" x2="745" y2="1096"/>
+<path d="M177 935 L177 510" class="actorline"/><path d="M177 500 l-10 18 h20 z" fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/>
+<ellipse class="public" cx="475" cy="200" rx="180" ry="43"/>
+<text class="label" x="475" y="205" text-anchor="middle">Просматривать каталог и главную</text>
+<ellipse class="public" cx="925" cy="200" rx="180" ry="43"/>
+<text class="label" x="925" y="180" text-anchor="middle">Искать и фильтровать профили</text>
+<ellipse class="public" cx="475" cy="312" rx="180" ry="43"/>
+<text class="label" x="475" y="317" text-anchor="middle">Просматривать профиль</text>
+<ellipse class="public" cx="925" cy="312" rx="180" ry="43"/>
+<text class="label" x="925" y="292" text-anchor="middle">Просматривать группы</text>
+<ellipse class="public" cx="475" cy="424" rx="180" ry="43"/>
+<text class="label" x="475" y="429" text-anchor="middle">Просматривать объявления</text>
+<ellipse class="public" cx="925" cy="424" rx="180" ry="43"/>
+<text class="label" x="925" y="404" text-anchor="middle">Просматривать ленту сообщества</text>
+<ellipse class="public" cx="475" cy="536" rx="180" ry="43"/>
+<text class="label" x="475" y="541" text-anchor="middle">Зарегистрироваться или войти</text>
+<ellipse class="member" cx="475" cy="760" rx="180" ry="43"/>
+<text class="label" x="475" y="755.5" text-anchor="middle">Создавать и редактировать свой</text>
+<text class="label" x="475" y="774.5" text-anchor="middle">профиль</text>
+<ellipse class="member" cx="925" cy="760" rx="180" ry="43"/>
+<text class="label" x="925" y="765" text-anchor="middle">Загружать фото и медиа портфолио</text>
+<ellipse class="member" cx="475" cy="872" rx="180" ry="43"/>
+<text class="label" x="475" y="867.5" text-anchor="middle">Создавать, редактировать и удалять</text>
+<text class="label" x="475" y="886.5" text-anchor="middle">свои группы</text>
+<ellipse class="member" cx="925" cy="872" rx="180" ry="43"/>
+<text class="label" x="925" y="867.5" text-anchor="middle">Публиковать, редактировать и удалять</text>
+<text class="label" x="925" y="886.5" text-anchor="middle">свои объявления</text>
+<ellipse class="member" cx="475" cy="984" rx="180" ry="43"/>
+<text class="label" x="475" y="989" text-anchor="middle">Публиковать и удалять свои записи</text>
+<ellipse class="member" cx="925" cy="984" rx="180" ry="43"/>
+<text class="label" x="925" y="979.5" text-anchor="middle">Добавлять профили и группы в</text>
+<text class="label" x="925" y="998.5" text-anchor="middle">избранное</text>
+<ellipse class="member" cx="475" cy="1096" rx="180" ry="43"/>
+<text class="label" x="475" y="1091.5" text-anchor="middle">Отправлять и получать личные</text>
+<text class="label" x="475" y="1110.5" text-anchor="middle">сообщения</text>
+<ellipse class="member" cx="925" cy="1096" rx="180" ry="43"/>
+<text class="label" x="925" y="1101" text-anchor="middle">Выйти из аккаунта</text>
+<circle cx="145" cy="411" r="16" fill="#fff" stroke="#334155" stroke-width="2"/><path d="M145 427 v48 M122 443 h46 M145 475 l-22 30 M145 475 l22 30" fill="none" stroke="#334155" stroke-width="2.4"/><text class="actortext" x="145" y="557" text-anchor="middle">Посетитель</text>
+<circle cx="145" cy="956" r="16" fill="#fff" stroke="#334155" stroke-width="2"/><path d="M145 972 v48 M122 988 h46 M145 1020 l-22 30 M145 1020 l22 30" fill="none" stroke="#334155" stroke-width="2.4"/><text class="actortext" x="145" y="1102" text-anchor="middle">участник</text>
+<rect x="390" y="1226" width="810" height="36" rx="18" fill="#fff7ed" stroke="#fb923c"/><text x="795" y="1249" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="13" fill="#9a3412">Authenticated session required for registered-member actions</text></svg>

@@ -1,0 +1,36 @@
+flowchart TB
+  subgraph development["Локальная разработка · npm run dev"]
+    devBrowser["«device» Браузер<br/>React UI и HMR"]
+    viteNode["«executionEnvironment» Node.js + Vite<br/>HTTP :3000"]
+    appDev["«executionEnvironment» Node.js<br/>HTTP :3001<br/>server/index.mjs + server/app.mjs"]
+    devDb[("«artifact» data/music.sqlite")]
+    devUploads[("«artifact» uploads/")]
+    devSeed["«artifact» server/seed.json"]
+
+    devBrowser -->|"HTTP :3000"| viteNode
+    viteNode -->|"прокси /api и /uploads"| appDev
+    appDev --> devDb
+    appDev --> devUploads
+    appDev -. "начальные демо-записи" .-> devSeed
+  end
+
+  subgraph production["Поддерживаемое развёртывание · один экземпляр приложения"]
+    prodBrowser["«device» Браузер"]
+    proxy["«node» Reverse proxy<br/>HTTPS · необязателен"]
+    nodeHost["«node» Сервер приложения<br/>Node.js 24+ · один экземпляр"]
+    prodApp["«artifact» server/index.mjs<br/>API + раздача файлов"]
+    dist["«artifact» dist/<br/>сборка React"]
+    prodDb[("«artifact» data/music.sqlite<br/>постоянный диск")]
+    prodUploads[("«artifact» uploads/<br/>постоянный диск")]
+
+    prodBrowser -->|"HTTPS, если proxy настроен"| proxy
+    proxy -. "если настроен: проксирует весь сайт на :3001" .-> nodeHost
+    prodBrowser -. "без proxy: HTTP на :3001" .-> nodeHost
+    nodeHost --> prodApp
+    prodApp --> dist
+    prodApp --> prodDb
+    prodApp --> prodUploads
+  end
+
+  dockerNote["Dockerfile задаёт Node 24 контейнер; /app/data и /app/uploads — отдельные volumes."]
+  dockerNote -. "вариант упаковки production-узла" .-> nodeHost

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1706" viewBox="-30 0 1320 1706">
+<defs><marker id="solid" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 Z" fill="#52657f"/></marker><marker id="open" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto"><path d="M1,1 L9,4.5 L1,8" fill="none" stroke="#0f766e" stroke-width="1.5"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8fafc"/><style>text{font-family:"Segoe UI",Arial,sans-serif;fill:#172554}.title{font-size:27px;font-weight:700}.sub{font-size:15px;fill:#64748b}.head{fill:#fff;stroke:#2563eb;stroke-width:2}.headdb{fill:#ecfdf5;stroke:#0f766e;stroke-width:2}.actor{fill:#f8fafc;stroke:#475569;stroke-width:2}.lifeline{stroke:#94a3b8;stroke-width:1.4;stroke-dasharray:6 6}.msg{stroke:#2563eb;stroke-width:2}.reply{stroke:#0f766e;stroke-width:2;stroke-dasharray:6 4}.label{font-size:13px;fill:#334155}.frag{fill:#eff6ff;fill-opacity:.18;stroke:#94a3b8;stroke-width:1.3}.fraglabel{font-size:12px;fill:#475569;font-weight:600}.stepno{font-size:11px;fill:#64748b}</style>
+<text class="title" x="32" y="42">Messaging sequence</text><text class="sub" x="32" y="68">Send a private message and retrieve it by periodic polling</text>
+<rect class="frag" x="28" y="180" width="1204" height="372" rx="8"/><rect x="29" y="180" width="440" height="24" fill="#f8fafc"/><text class="fraglabel" x="40" y="196">loop: Пока страница сообщений активна; примерно каждые 4 секунды</text>
+<rect class="frag" x="28" y="1126" width="1204" height="458" rx="8"/><rect x="29" y="1126" width="440" height="24" fill="#f8fafc"/><text class="fraglabel" x="40" y="1142">loop: Следующий опрос клиента B, пока страница сообщений активна</text>
+<line class="lifeline" x1="85" y1="145" x2="85" y2="1661"/><rect class="actor" x="-10" y="92" width="190" height="54" rx="11"/>
+<text x="85" y="115" text-anchor="middle" font-size="13" font-weight="600">Участник-отправитель</text>
+<line class="lifeline" x1="303" y1="145" x2="303" y2="1661"/><rect class="head" x="208" y="92" width="190" height="54" rx="11"/>
+<text x="303" y="115" text-anchor="middle" font-size="13" font-weight="600">Клиент A (MessagesPage)</text>
+<line class="lifeline" x1="521" y1="145" x2="521" y2="1661"/><rect class="head" x="426" y="92" width="190" height="54" rx="11"/>
+<text x="521" y="115" text-anchor="middle" font-size="13" font-weight="600">HTTP API (app.mjs)</text>
+<line class="lifeline" x1="739" y1="145" x2="739" y2="1661"/><rect class="headdb" x="644" y="92" width="190" height="54" rx="11"/>
+<text x="739" y="115" text-anchor="middle" font-size="13" font-weight="600">SQLite</text>
+<line class="lifeline" x1="957" y1="145" x2="957" y2="1661"/><rect class="actor" x="862" y="92" width="190" height="54" rx="11"/>
+<text x="957" y="115" text-anchor="middle" font-size="13" font-weight="600">Участник-получатель</text>
+<line class="lifeline" x1="1175" y1="145" x2="1175" y2="1661"/><rect class="head" x="1080" y="92" width="190" height="54" rx="11"/>
+<text x="1175" y="115" text-anchor="middle" font-size="13" font-weight="600">Клиент B (MessagesPage)</text>
+<rect x="307" y="192" width="210" height="19" rx="3" fill="#f8fafc"/>
+<text class="label" x="412" y="206" text-anchor="middle">GET /api/messages + cookie A</text>
+<line class="msg" x1="303" y1="224" x2="521" y2="224" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="228">1</text>
+<rect x="514.5" y="250" width="231" height="47" rx="3" fill="#f8fafc"/>
+<text class="label" x="630" y="264" text-anchor="middle">Проверяет сессию; читает</text>
+<text class="label" x="630" y="278" text-anchor="middle">сообщения sender или receiver =</text>
+<text class="label" x="630" y="292" text-anchor="middle">A</text>
+<line class="msg" x1="521" y1="310" x2="739" y2="310" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="314">2</text>
+<rect x="580" y="364" width="100" height="19" rx="3" fill="#f8fafc"/>
+<text class="label" x="630" y="378" text-anchor="middle">Сообщения A</text>
+<line class="reply" x1="739" y1="396" x2="521" y2="396" marker-end="url(#open)"/>
+<text class="stepno" x="14" y="400">3</text>
+<rect x="331.5" y="450" width="161" height="19" rx="3" fill="#f8fafc"/>
+<text class="label" x="412" y="464" text-anchor="middle">JSON списка сообщений</text>
+<line class="reply" x1="521" y1="482" x2="303" y2="482" marker-end="url(#open)"/>
+<text class="stepno" x="14" y="486">4</text>
+<rect x="92.5" y="522" width="203" height="33" rx="3" fill="#f8fafc"/>
+<text class="label" x="194" y="536" text-anchor="middle">Вводит сообщение и нажимает</text>
+<text class="label" x="194" y="550" text-anchor="middle">«Отправить»</text>
+<line class="msg" x1="85" y1="568" x2="303" y2="568" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="572">5</text>
+<rect x="303.5" y="608" width="217" height="33" rx="3" fill="#f8fafc"/>
+<text class="label" x="412" y="622" text-anchor="middle">POST /api/messages {receiver:</text>
+<text class="label" x="412" y="636" text-anchor="middle">B, text} + cookie A</text>
+<line class="msg" x1="303" y1="654" x2="521" y2="654" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="658">6</text>
+<rect x="518" y="708" width="224" height="19" rx="3" fill="#f8fafc"/>
+<text class="label" x="630" y="722" text-anchor="middle">Проверяет действующую сессию A</text>
+<line class="msg" x1="521" y1="740" x2="739" y2="740" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="744">7</text>
+<rect x="539" y="780" width="182" height="33" rx="3" fill="#f8fafc"/>
+<text class="label" x="630" y="794" text-anchor="middle">Проверяет, что B</text>
+<text class="label" x="630" y="808" text-anchor="middle">зарегистрирован и B != A</text>
+<line class="msg" x1="521" y1="826" x2="739" y2="826" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="830">8</text>
+<rect x="535.5" y="866" width="189" height="33" rx="3" fill="#f8fafc"/>
+<text class="label" x="630" y="880" text-anchor="middle">INSERT сообщения (sender,</text>
+<text class="label" x="630" y="894" text-anchor="middle">receiver, text, created)</text>
+<line class="msg" x1="521" y1="912" x2="739" y2="912" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="916">9</text>
+<rect x="317.5" y="966" width="189" height="19" rx="3" fill="#f8fafc"/>
+<text class="label" x="412" y="980" text-anchor="middle">201 + созданное сообщение</text>
+<line class="reply" x1="521" y1="998" x2="303" y2="998" marker-end="url(#open)"/>
+<text class="stepno" x="14" y="1002">10</text>
+<rect x="85.5" y="1038" width="217" height="33" rx="3" fill="#f8fafc"/>
+<text class="label" x="194" y="1052" text-anchor="middle">Добавляет сообщение в текущий</text>
+<text class="label" x="194" y="1066" text-anchor="middle">список</text>
+<line class="reply" x1="303" y1="1084" x2="85" y2="1084" marker-end="url(#open)"/>
+<text class="stepno" x="14" y="1088">11</text>
+<rect x="743" y="1138" width="210" height="19" rx="3" fill="#f8fafc"/>
+<text class="label" x="848" y="1152" text-anchor="middle">GET /api/messages + cookie B</text>
+<line class="msg" x1="1175" y1="1170" x2="521" y2="1170" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="1174">12</text>
+<rect x="528.5" y="1210" width="203" height="33" rx="3" fill="#f8fafc"/>
+<text class="label" x="630" y="1224" text-anchor="middle">Читает сообщения sender или</text>
+<text class="label" x="630" y="1238" text-anchor="middle">receiver = B</text>
+<line class="msg" x1="521" y1="1256" x2="739" y2="1256" marker-end="url(#solid)"/>
+<text class="stepno" x="14" y="1260">13</text>
+<rect x="539" y="1310" width="182" height="19" rx="3" fill="#f8fafc"/>
+<text class="label" x="630" y="1324" text-anchor="middle">Включает новое сообщение</text>
+<line class="reply" x1="739" y1="1342" x2="521" y2="1342" marker-end="url(#open)"/>
+<text class="stepno" x="14" y="1346">14</text>
+<rect x="767.5" y="1396" width="161" height="19" rx="3" fill="#f8fafc"/>
+<text class="label" x="848" y="1410" text-anchor="middle">JSON списка сообщений</text>
+<line class="reply" x1="521" y1="1428" x2="1175" y2="1428" marker-end="url(#open)"/>
+<text class="stepno" x="14" y="1432">15</text>
+<rect x="982" y="1468" width="168" height="33" rx="3" fill="#f8fafc"/>
+<text class="label" x="1066" y="1482" text-anchor="middle">Показывает сообщение в</text>
+<text class="label" x="1066" y="1496" text-anchor="middle">переписке</text>
+<line class="reply" x1="1175" y1="1514" x2="957" y2="1514" marker-end="url(#open)"/>
+<text class="stepno" x="14" y="1518">16</text>
+</svg>

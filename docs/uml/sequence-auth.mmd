@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  actor Member as Посетитель
+  participant AuthPage as AuthPage (React)
+  participant ApiClient as api.tsx
+  participant Server as HTTP API (app.mjs)
+  participant DB as SQLite
+
+  Member->>AuthPage: Заполняет форму регистрации или входа
+  AuthPage->>ApiClient: POST /api/auth/register или /api/auth/login
+  ApiClient->>Server: JSON-запрос
+  Server->>Server: Проверяет Origin, лимит и поля
+
+  alt Регистрация
+    Server->>DB: Проверяет уникальность email
+    Server->>Server: Хеширует пароль через scrypt с солью
+    Server->>DB: Создаёт users и начальный профиль в entities
+  else Вход
+    Server->>DB: Ищет users по email
+    Server->>Server: Проверяет пароль через scrypt и timingSafeEqual
+  end
+
+  Server->>Server: Генерирует случайный токен; хеширует его
+  Server->>DB: Создаёт сессию с хешем токена и сроком 7 дней
+  Server-->>ApiClient: 200 + HttpOnly SameSite=Lax cookie с исходным токеном
+  ApiClient-->>AuthPage: Возвращает пользователя
+  AuthPage->>ApiClient: GET /api/bootstrap
+  ApiClient->>Server: Запрос с cookie
+  Server->>DB: Ищет действующую сессию по хешу cookie-токена
+  Server->>DB: Читает профили, группы, объявления и публикации
+  Server-->>ApiClient: Снимок данных и текущий пользователь
+  ApiClient-->>AuthPage: Обновлённое состояние приложения
+  AuthPage-->>Member: Перенаправление на /my-profile

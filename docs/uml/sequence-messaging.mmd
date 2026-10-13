@@ -1,0 +1,31 @@
+sequenceDiagram
+  autonumber
+  actor Alice as Участник-отправитель
+  participant ClientA as Клиент A (MessagesPage)
+  participant API as HTTP API (app.mjs)
+  database DB as SQLite
+  actor Bob as Участник-получатель
+  participant ClientB as Клиент B (MessagesPage)
+
+  loop Пока страница сообщений активна; примерно каждые 4 секунды
+    ClientA->>API: GET /api/messages + cookie A
+    API->>DB: Проверяет сессию; читает сообщения sender или receiver = A
+    DB-->>API: Сообщения A
+    API-->>ClientA: JSON списка сообщений
+  end
+
+  Alice->>ClientA: Вводит сообщение и нажимает «Отправить»
+  ClientA->>API: POST /api/messages {receiver: B, text} + cookie A
+  API->>DB: Проверяет действующую сессию A
+  API->>DB: Проверяет, что B зарегистрирован и B != A
+  API->>DB: INSERT сообщения (sender, receiver, text, created)
+  API-->>ClientA: 201 + созданное сообщение
+  ClientA-->>Alice: Добавляет сообщение в текущий список
+
+  loop Следующий опрос клиента B, пока страница сообщений активна
+    ClientB->>API: GET /api/messages + cookie B
+    API->>DB: Читает сообщения sender или receiver = B
+    DB-->>API: Включает новое сообщение
+    API-->>ClientB: JSON списка сообщений
+    ClientB-->>Bob: Показывает сообщение в переписке
+  end

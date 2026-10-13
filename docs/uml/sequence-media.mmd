@@ -1,0 +1,29 @@
+sequenceDiagram
+  autonumber
+  actor Member as Зарегистрированный участник
+  participant Editor as MediaEditor / ProfileEditor
+  participant ApiClient as api.tsx
+  participant Server as HTTP API (app.mjs)
+  participant DB as SQLite
+  participant Disk as Каталог uploads/
+
+  Member->>Editor: Выбирает локальный файл до 8 МБ
+  Editor->>Editor: Читает файл через FileReader и кодирует в base64
+  Editor->>ApiClient: POST /api/uploads {name, mime, base64}
+  ApiClient->>Server: JSON-запрос с cookie
+  Server->>DB: Проверяет сессию и лимит загрузок
+  Server->>Server: Проверяет MIME, подпись и размер файла
+  Server->>DB: Считает занятую владельцем квоту (до 100 МБ)
+  Server->>Disk: Записывает файл со случайным именем
+  Server->>DB: Сохраняет id, owner, filename и mime
+  Server-->>Editor: 201 + URL /uploads/{filename}
+  Editor-->>Member: Показывает файл; подставляет URL в черновик профиля
+
+  Member->>Editor: Сохраняет профиль с URL загруженного файла
+  Editor->>ApiClient: PUT /api/profile {profile, portfolio}
+  ApiClient->>Server: JSON-запрос с cookie
+  Server->>DB: Проверяет сессию и принадлежность локальных URL участнику
+  Server->>DB: Сохраняет профиль в entities
+  Server-->>Editor: 200 + сохранённый профиль
+
+  Note over Server,Disk: Файл загружается отдельно от сохранения профиля; новый upload сам по себе не означает привязку к профилю.

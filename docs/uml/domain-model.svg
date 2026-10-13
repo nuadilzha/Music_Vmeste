@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2020" viewBox="0 0 1200 2020">
+<defs><marker id="dep" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M1,1 L9,4 L1,7" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.3"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8fafc"/>
+<style>text{font-family:"Segoe UI",Arial,sans-serif;fill:#172554}.title{font-size:28px;font-weight:700}.sub{font-size:15px;fill:#64748b}.card{fill:#fff;stroke:#2563eb;stroke-width:2}.head{fill:#2563eb}.name{fill:#fff;font-size:17px;font-weight:700}.field{font-size:13px;fill:#334155}.assoc{stroke:#64748b;stroke-width:1.6;fill:none}.dep{stroke:#7c3aed;stroke-width:1.7;stroke-dasharray:7 5;fill:none}.lbl{font-size:11px;fill:#475569}.mult{font-size:11px;fill:#64748b}.labelbg{fill:#f8fafc;fill-opacity:.94}</style>
+<text class="title" x="35" y="48">Domain model</text>
+<text class="sub" x="35" y="76">Persistent entities, associations and polymorphic JSON references</text>
+<line class="assoc" x1="425" y1="207.5" x2="385" y2="207.5" />
+
+<text class="mult" x="411.35" y="204.5" text-anchor="middle">1</text><text class="mult" x="398.65" y="204.5" text-anchor="middle">0..*</text>
+<line class="assoc" x1="600" y1="265" x2="600" y2="570" />
+<rect class="labelbg" x="502.5" y="399.5" width="195" height="17" rx="3"/><text class="lbl" x="600" y="411.5" text-anchor="middle">владелец; ID профиля совпадает с ID аккаунта</text>
+<text class="mult" x="600" y="280.69" text-anchor="middle">0..1</text><text class="mult" x="600" y="548.31" text-anchor="middle">0..1</text>
+<line class="assoc" x1="555.6379821958457" y1="265" x2="320.326409495549" y2="570" />
+<rect class="labelbg" x="389.98219584569733" y="399.5" width="96" height="17" rx="3"/><text class="lbl" x="437.98219584569733" y="411.5" text-anchor="middle">entities.owner</text>
+<text class="mult" x="541.9879821958457" y="279.6925" text-anchor="middle">0..1</text><text class="mult" x="333.976409495549" y="549.3075" text-anchor="middle">0..*</text>
+<line class="assoc" x1="645.2116935483871" y1="265" x2="885.0302419354839" y2="570" />
+<rect class="labelbg" x="717.1209677419355" y="399.5" width="96" height="17" rx="3"/><text class="lbl" x="765.1209677419355" y="411.5" text-anchor="middle">entities.owner</text>
+<text class="mult" x="658.861693548387" y="279.36" text-anchor="middle">0..1</text><text class="mult" x="871.3802419354839" y="549.64" text-anchor="middle">0..*</text>
+<line class="assoc" x1="624.958263772955" y1="265" x2="952.6711185308848" y2="1020" />
+<rect class="labelbg" x="740.8146911519199" y="624.5" width="96" height="17" rx="3"/><text class="lbl" x="788.8146911519199" y="636.5" text-anchor="middle">entities.owner</text>
+<text class="mult" x="638.608263772955" y="293.4475" text-anchor="middle">0..1</text><text class="mult" x="939.0211185308848" y="985.5525" text-anchor="middle">0..*</text>
+<line class="assoc" x1="775" y1="211.76282051282053" x2="815" y2="212.73717948717947" />
+
+<text class="mult" x="788.65" y="209.09532051282054" text-anchor="middle">1</text><text class="mult" x="801.35" y="209.40467948717946" text-anchor="middle">0..*</text>
+<line class="assoc" x1="583.2649253731344" y1="265" x2="226.73507462686567" y2="1490" />
+<rect class="labelbg" x="348" y="859.5" width="114" height="17" rx="3"/><text class="lbl" x="405" y="871.5" text-anchor="middle">favorites.user_id</text>
+<text class="mult" x="569.6149253731344" y="308.9" text-anchor="middle">1</text><text class="mult" x="240.38507462686567" y="1440.1" text-anchor="middle">0..*</text>
+<line class="assoc" x1="600" y1="1490" x2="600" y2="265" />
+<rect class="labelbg" x="573" y="859.5" width="54" height="17" rx="3"/><text class="lbl" x="600" y="871.5" text-anchor="middle">sender</text>
+<text class="mult" x="600" y="1439.435" text-anchor="middle">0..*</text><text class="mult" x="600" y="309.565" text-anchor="middle">1</text>
+<line class="assoc" x1="600" y1="1490" x2="600" y2="265" />
+<rect class="labelbg" x="570" y="859.5" width="60" height="17" rx="3"/><text class="lbl" x="600" y="871.5" text-anchor="middle">receiver</text>
+<text class="mult" x="600" y="1439.435" text-anchor="middle">0..*</text><text class="mult" x="600" y="309.565" text-anchor="middle">1</text>
+<line class="assoc" x1="210" y1="856" x2="210" y2="1020" />
+<polygon points="210,856 203,871 210,886 217,871" fill="#64748b"/>
+<rect class="labelbg" x="183" y="920" width="54" height="17" rx="3"/><text class="lbl" x="210" y="932" text-anchor="middle">members</text>
+<text class="mult" x="210" y="865.425" text-anchor="middle">1</text><text class="mult" x="210" y="1004.575" text-anchor="middle">0..20</text>
+<line class="assoc" x1="600" y1="913" x2="600" y2="1020" />
+<polygon points="600,913 593,928 600,943 607,928" fill="#64748b"/>
+<rect class="labelbg" x="567" y="948.5" width="66" height="17" rx="3"/><text class="lbl" x="600" y="960.5" text-anchor="middle">portfolio</text>
+<text class="mult" x="600" y="922.425" text-anchor="middle">1</text><text class="mult" x="600" y="1004.575" text-anchor="middle">0..12</text>
+<line class="assoc" x1="355.42372881355936" y1="856" x2="522.2033898305085" y2="1020" />
+<polygon points="355.42372881355936,856 361.21110434802193,871.5082650358802 376.8144392078769,877.0341985544122 371.02706367341426,861.5259335185319" fill="#64748b"/>
+<rect class="labelbg" x="405.81355932203394" y="920" width="66" height="17" rx="3"/><text class="lbl" x="438.81355932203394" y="932" text-anchor="middle">portfolio</text>
+<text class="mult" x="369.07372881355934" y="866.4225" text-anchor="middle">1</text><text class="mult" x="508.55338983050854" y="1003.5775" text-anchor="middle">0..12</text>
+<rect class="card" x="425" y="150" width="350" height="115" rx="12"/><path class="head" d="M437 150 H763 Q775 150 775 162 V196 H425 V162 Q425 150 437 150 Z"/><text class="name" x="600" y="180" text-anchor="middle">Account</text>
+<text class="field" x="439" y="218">+ id: string</text>
+<text class="field" x="439" y="237">+ email: string</text>
+<text class="field" x="439" y="256">+ password: salt плюс scrypt-хеш</text>
+<rect class="card" x="35" y="150" width="350" height="115" rx="12"/><path class="head" d="M47 150 H373 Q385 150 385 162 V196 H35 V162 Q35 150 47 150 Z"/><text class="name" x="210" y="180" text-anchor="middle">Session</text>
+<text class="field" x="49" y="218">+ token: хеш токена</text>
+<text class="field" x="49" y="237">+ user_id: string</text>
+<text class="field" x="49" y="256">+ expires: timestamp</text>
+<rect class="card" x="425" y="570" width="350" height="343" rx="12"/><path class="head" d="M437 570 H763 Q775 570 775 582 V616 H425 V582 Q425 570 437 570 Z"/><text class="name" x="600" y="600" text-anchor="middle">Profile</text>
+<text class="field" x="439" y="638">+ id: string</text>
+<text class="field" x="439" y="657">+ ownerId: string или null</text>
+<text class="field" x="439" y="676">+ type: musician | specialist</text>
+<text class="field" x="439" y="695">+ name: string</text>
+<text class="field" x="439" y="714">+ city: string</text>
+<text class="field" x="439" y="733">+ role: string</text>
+<text class="field" x="439" y="752">+ genres: string[]</text>
+<text class="field" x="439" y="771">+ description: string</text>
+<text class="field" x="439" y="790">+ experience: string</text>
+<text class="field" x="439" y="809">+ availability: string</text>
+<text class="field" x="439" y="828">+ instruments: string[]</text>
+<text class="field" x="439" y="847">+ links: string[]</text>
+<text class="field" x="439" y="866">+ photo: URL</text>
+<text class="field" x="439" y="885">+ cover: URL</text>
+<text class="field" x="439" y="904">+ openToProjects: boolean</text>
+<rect class="card" x="35" y="570" width="350" height="286" rx="12"/><path class="head" d="M47 570 H373 Q385 570 385 582 V616 H35 V582 Q35 570 47 570 Z"/><text class="name" x="210" y="600" text-anchor="middle">Group</text>
+<text class="field" x="49" y="638">+ id: string</text>
+<text class="field" x="49" y="657">+ ownerId: string или null</text>
+<text class="field" x="49" y="676">+ name: string</text>
+<text class="field" x="49" y="695">+ city: string</text>
+<text class="field" x="49" y="714">+ genres: string[]</text>
+<text class="field" x="49" y="733">+ description: string</text>
+<text class="field" x="49" y="752">+ cover: URL</text>
+<text class="field" x="49" y="771">+ members: MemberInfo[]</text>
+<text class="field" x="49" y="790">+ openPositions: string[]</text>
+<text class="field" x="49" y="809">+ rehearsalSchedule: string</text>
+<text class="field" x="49" y="828">+ collaboration: string</text>
+<text class="field" x="49" y="847">+ createdAt: timestamp</text>
+<rect class="card" x="35" y="1020" width="350" height="96" rx="12"/><path class="head" d="M47 1020 H373 Q385 1020 385 1032 V1066 H35 V1032 Q35 1020 47 1020 Z"/><text class="name" x="210" y="1050" text-anchor="middle">MemberInfo</text>
+<text class="field" x="49" y="1088">+ name: string</text>
+<text class="field" x="49" y="1107">+ role: string</text>
+<rect class="card" x="815" y="570" width="350" height="267" rx="12"/><path class="head" d="M827 570 H1153 Q1165 570 1165 582 V616 H815 V582 Q815 570 827 570 Z"/><text class="name" x="990" y="600" text-anchor="middle">Listing</text>
+<text class="field" x="829" y="638">+ id: string</text>
+<text class="field" x="829" y="657">+ ownerId: string или null</text>
+<text class="field" x="829" y="676">+ type: musician | group | specialist</text>
+<text class="field" x="829" y="695">+ title: string</text>
+<text class="field" x="829" y="714">+ city: string</text>
+<text class="field" x="829" y="733">+ description: string</text>
+<text class="field" x="829" y="752">+ role: string</text>
+<text class="field" x="829" y="771">+ genres: string[]</text>
+<text class="field" x="829" y="790">+ format: string</text>
+<text class="field" x="829" y="809">+ payment: string</text>
+<text class="field" x="829" y="828">+ createdAt: timestamp</text>
+<rect class="card" x="815" y="1020" width="350" height="172" rx="12"/><path class="head" d="M827 1020 H1153 Q1165 1020 1165 1032 V1066 H815 V1032 Q815 1020 827 1020 Z"/><text class="name" x="990" y="1050" text-anchor="middle">Post</text>
+<text class="field" x="829" y="1088">+ id: string</text>
+<text class="field" x="829" y="1107">+ ownerId: string или null</text>
+<text class="field" x="829" y="1126">+ author: string</text>
+<text class="field" x="829" y="1145">+ text: string</text>
+<text class="field" x="829" y="1164">+ tags: string[]</text>
+<text class="field" x="829" y="1183">+ createdAt: timestamp</text>
+<rect class="card" x="425" y="1020" width="350" height="153" rx="12"/><path class="head" d="M437 1020 H763 Q775 1020 775 1032 V1066 H425 V1032 Q425 1020 437 1020 Z"/><text class="name" x="600" y="1050" text-anchor="middle">MediaItem</text>
+<text class="field" x="439" y="1088">+ id: string</text>
+<text class="field" x="439" y="1107">+ title: string</text>
+<text class="field" x="439" y="1126">+ description: string</text>
+<text class="field" x="439" y="1145">+ type: audio | video | image</text>
+<text class="field" x="439" y="1164">+ url: string</text>
+<rect class="card" x="815" y="150" width="350" height="134" rx="12"/><path class="head" d="M827 150 H1153 Q1165 150 1165 162 V196 H815 V162 Q815 150 827 150 Z"/><text class="name" x="990" y="180" text-anchor="middle">Upload</text>
+<text class="field" x="829" y="218">+ id: string</text>
+<text class="field" x="829" y="237">+ owner: string</text>
+<text class="field" x="829" y="256">+ filename: string</text>
+<text class="field" x="829" y="275">+ mime: string</text>
+<rect class="card" x="35" y="1490" width="350" height="115" rx="12"/><path class="head" d="M47 1490 H373 Q385 1490 385 1502 V1536 H35 V1502 Q35 1490 47 1490 Z"/><text class="name" x="210" y="1520" text-anchor="middle">Favorite</text>
+<text class="field" x="49" y="1558">+ user_id: string</text>
+<text class="field" x="49" y="1577">+ kind: profiles | groups</text>
+<text class="field" x="49" y="1596">+ entity_id: string</text>
+<rect class="card" x="425" y="1490" width="350" height="153" rx="12"/><path class="head" d="M437 1490 H763 Q775 1490 775 1502 V1536 H425 V1502 Q425 1490 437 1490 Z"/><text class="name" x="600" y="1520" text-anchor="middle">Message</text>
+<text class="field" x="439" y="1558">+ id: string</text>
+<text class="field" x="439" y="1577">+ sender: string</text>
+<text class="field" x="439" y="1596">+ receiver: string</text>
+<text class="field" x="439" y="1615">+ text: string</text>
+<text class="field" x="439" y="1634">+ createdAt: timestamp</text>
+<rect class="card" x="815" y="1490" width="350" height="134" rx="12"/><path class="head" d="M827 1490 H1153 Q1165 1490 1165 1502 V1536 H815 V1502 Q815 1490 827 1490 Z"/><text class="name" x="990" y="1520" text-anchor="middle">EntityRecord</text>
+<text class="field" x="829" y="1558">+ kind: profiles | groups | listings | posts</text>
+<text class="field" x="829" y="1577">+ id: string</text>
+<text class="field" x="829" y="1596">+ owner: string или null</text>
+<text class="field" x="829" y="1615">+ data: JSON</text>
+<rect x="35" y="1960" width="1130" height="42" rx="8" fill="#fff" stroke="#cbd5e1"/><line class="assoc" x1="55" y1="1981" x2="105" y2="1981"/><text class="lbl" x="115" y="1985">association / composition</text><line class="dep" x1="335" y1="1981" x2="385" y2="1981" marker-end="url(#dep)"/><text class="lbl" x="395" y="1985">dependency (not an SQL foreign key)</text></svg>
