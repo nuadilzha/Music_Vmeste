@@ -1,29 +1,39 @@
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Arial, sans-serif","themeVariables":{"darkMode":true,"background":"#101214","primaryColor":"#202920","primaryTextColor":"#eeeef0","primaryBorderColor":"#c6f36a","secondaryColor":"#1d2930","secondaryTextColor":"#eeeef0","secondaryBorderColor":"#78cddd","tertiaryColor":"#292438","tertiaryTextColor":"#eeeef0","tertiaryBorderColor":"#b6a0ed","lineColor":"#a3adb8","textColor":"#eeeef0","mainBkg":"#1a1d21","nodeBorder":"#c6f36a","clusterBkg":"#16191d","clusterBorder":"#3d444d","titleColor":"#c6f36a","edgeLabelBackground":"#101214","actorBkg":"#202920","actorBorder":"#c6f36a","actorTextColor":"#eeeef0","actorLineColor":"#68727d","signalColor":"#d5dde5","signalTextColor":"#eeeef0","labelBoxBkgColor":"#1a1d21","labelBoxBorderColor":"#68727d","labelTextColor":"#c6f36a","loopTextColor":"#eeeef0","noteBkgColor":"#292438","noteBorderColor":"#b6a0ed","noteTextColor":"#f4efff","activationBkgColor":"#35452b","activationBorderColor":"#c6f36a","sequenceNumberColor":"#101214","fontSize":"18px"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":65,"htmlLabels":false,"padding":20},"sequence":{"useMaxWidth":false,"actorMargin":60,"width":200,"height":60,"boxMargin":15,"noteMargin":20,"messageMargin":42,"mirrorActors":false},"class":{"useMaxWidth":false},"layout":"elk","elk":{"mergeEdges":false,"nodePlacementStrategy":"NETWORK_SIMPLEX"}}}%%
 sequenceDiagram
   autonumber
-  actor Member as Зарегистрированный участник
-  participant Editor as MediaEditor / ProfileEditor
-  participant ApiClient as api.tsx
-  participant Server as HTTP API (app.mjs)
-  participant DB as SQLite
-  participant Disk as Каталог uploads/
-
-  Member->>Editor: Выбирает локальный файл до 8 МБ
-  Editor->>Editor: Читает файл через FileReader и кодирует в base64
-  Editor->>ApiClient: POST /api/uploads {name, mime, base64}
-  ApiClient->>Server: JSON-запрос с cookie
-  Server->>DB: Проверяет сессию и лимит загрузок
-  Server->>Server: Проверяет MIME, подпись и размер файла
-  Server->>DB: Считает занятую владельцем квоту (до 100 МБ)
-  Server->>Disk: Записывает файл со случайным именем
-  Server->>DB: Сохраняет id, owner, filename и mime
-  Server-->>Editor: 201 + URL /uploads/{filename}
-  Editor-->>Member: Показывает файл; подставляет URL в черновик профиля
-
-  Member->>Editor: Сохраняет профиль с URL загруженного файла
-  Editor->>ApiClient: PUT /api/profile {profile, portfolio}
-  ApiClient->>Server: JSON-запрос с cookie
-  Server->>DB: Проверяет сессию и принадлежность локальных URL участнику
-  Server->>DB: Сохраняет профиль в entities
-  Server-->>Editor: 200 + сохранённый профиль
-
-  Note over Server,Disk: Файл загружается отдельно от сохранения профиля; новый upload сам по себе не означает привязку к профилю.
+  actor U as Музыкант
+  participant UI as MediaEditor / профиль
+  participant API as app.mjs / API
+  participant DB as SQLite / MySQL
+  participant FS as uploads / диск
+  rect rgb(32, 41, 32)
+    Note over U,FS: 01 · Файл загружается отдельно от сохранения профиля
+    U->>UI: Выбрать фото, аудио или видео ≤ 8 МБ
+    UI->>UI: FileReader → base64
+    UI->>API: POST /api/uploads: name, mime, base64 + cookie
+    API->>DB: Проверить сессию, получить файлы владельца
+    API->>API: Лимит · MIME · подпись · размер
+    API->>FS: Посчитать размер файлов аккаунта
+    API->>API: Проверить квоту ≤ 100 МБ
+    API->>FS: Записать файл с UUID-именем
+    API->>DB: INSERT uploads: id, owner, filename, mime
+    API-->>UI: 201: id, url, type, title
+    UI-->>U: Предпросмотр, URL добавлен в черновик
+    Note over UI,API: При отказе показать ошибку, не добавлять URL в черновик
+  end
+  rect rgb(29, 41, 48)
+    Note over U,FS: 02 · Привязка к портфолио
+    U->>UI: Сохранить профиль
+    UI->>API: PUT /api/profile: профиль с portfolio
+    API->>DB: Проверить сессию и владельца локальных URL
+    API->>DB: Сохранить профиль в entities
+    API->>FS: Удалить отсоединённые файлы без других ссылок
+    API-->>UI: 200: сохранённый профиль
+  end
+  rect rgb(41, 36, 56)
+    Note over UI,FS: 03 · Просмотр и воспроизведение
+    UI->>API: GET /uploads/filename
+    API->>DB: Прочитать MIME из uploads
+    API->>FS: Прочитать файл, Range для медиа
+    API-->>UI: 200 или 206: содержимое файла
+  end

@@ -1,57 +1,41 @@
-flowchart LR
-  subgraph client["Клиентское приложение · React + TypeScript"]
-    routes["App.tsx<br/>маршруты React Router"]
-    pages["Страницы и сценарии<br/>src/pages"]
-    shared["Общие компоненты<br/>src/components"]
-    state["AppProvider<br/>снимок, сессия, уведомления"]
-    apiClient["api.tsx<br/>fetch /api, same-origin credentials"]
-
-    routes --> pages
-    routes --> shared
-    pages --> shared
-    pages --> state
-    state --> apiClient
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Arial, sans-serif","themeVariables":{"darkMode":true,"background":"#101214","primaryColor":"#202920","primaryTextColor":"#eeeef0","primaryBorderColor":"#c6f36a","secondaryColor":"#1d2930","secondaryTextColor":"#eeeef0","secondaryBorderColor":"#78cddd","tertiaryColor":"#292438","tertiaryTextColor":"#eeeef0","tertiaryBorderColor":"#b6a0ed","lineColor":"#a3adb8","textColor":"#eeeef0","mainBkg":"#1a1d21","nodeBorder":"#c6f36a","clusterBkg":"#16191d","clusterBorder":"#3d444d","titleColor":"#c6f36a","edgeLabelBackground":"#101214","actorBkg":"#202920","actorBorder":"#c6f36a","actorTextColor":"#eeeef0","actorLineColor":"#68727d","signalColor":"#d5dde5","signalTextColor":"#eeeef0","labelBoxBkgColor":"#1a1d21","labelBoxBorderColor":"#68727d","labelTextColor":"#c6f36a","loopTextColor":"#eeeef0","noteBkgColor":"#292438","noteBorderColor":"#b6a0ed","noteTextColor":"#f4efff","activationBkgColor":"#35452b","activationBorderColor":"#c6f36a","sequenceNumberColor":"#101214","fontSize":"18px"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":65,"htmlLabels":false,"padding":20},"sequence":{"useMaxWidth":false,"actorMargin":60,"width":200,"height":60,"boxMargin":15,"noteMargin":20,"messageMargin":42,"mirrorActors":false},"class":{"useMaxWidth":false},"layout":"elk","elk":{"mergeEdges":false,"nodePlacementStrategy":"NETWORK_SIMPLEX"}}}%%
+flowchart TB
+  subgraph client["01 · БРАУЗЕР / React + TypeScript"]
+    direction LR
+    routes["Маршруты и страницы<br/>app/App.tsx · src/pages"]
+    ui["Интерфейс музыканта<br/>каталог · портфолио · плеер"]
+    state["AppProvider<br/>сессия · bootstrap · избранное"]
+    api["shared/api.ts<br/>fetch JSON + cookie"]
+    routes --> ui
+    routes --> state --> api
   end
-
-  httpApi["HTTP API<br/>/api/*"]
-  staticFiles["Раздача сборки и SPA fallback"]
-  mediaFiles["Раздача локальных файлов<br/>/uploads/*"]
-
-  subgraph server["Серверное приложение · Node.js"]
-    entry["server/index.mjs<br/>запуск и остановка"]
-    app["server/app.mjs<br/>HTTP-маршрутизация и проверки"]
-    auth["Сессии и авторизация"]
-    entityLogic["Профили, группы,<br/>объявления и сообщество"]
-    messaging["Личные сообщения и избранное"]
-    uploadLogic["Валидация и хранение медиа"]
-    persistence["SQLite и файловая система"]
-
-    entry --> app
-    app --> auth
-    app --> entityLogic
-    app --> messaging
-    app --> uploadLogic
-    auth --> persistence
-    entityLogic --> persistence
-    messaging --> persistence
-    uploadLogic --> persistence
+  subgraph server["02 · СЕРВЕР / Node.js · единое приложение"]
+    direction TB
+    http["app.mjs / HTTP API<br/>сессии · права · валидация · лимиты"]
+    catalog["catalog.mjs + app.mjs<br/>профили · группы · объявления<br/>публикации · события · поиск"]
+    chats["chats.mjs + app.mjs<br/>общий и командные чаты<br/>личные сообщения"]
+    social["social.mjs<br/>комментарии · реакции<br/>приглашения · уведомления"]
+    media["app.mjs / медиа<br/>проверка файлов · квоты<br/>раздача /uploads"]
+    live["live.mjs / SSE<br/>сигнал клиенту: update<br/>данные запрашиваются через HTTP"]
+    db["database.mjs<br/>SQL-интерфейс · транзакции<br/>server/seed.json при запуске"]
+    http --> catalog & chats & social & media
+    catalog & chats & social & media --> db
+    chats & social -. "emit" .-> live
   end
-
-  sqlite[("data/music.sqlite<br/>SQLite")]
-  uploads[("uploads/<br/>постоянные медиафайлы")]
-  seed["server/seed.json<br/>начальные демо-записи"]
-  dist["dist/<br/>сборка клиента"]
-  vite["Vite dev server<br/>прокси /api и /uploads"]
-
-  apiClient -. "HTTP, JSON, cookie" .-> httpApi
-  httpApi --> app
-  app --> staticFiles
-  app --> mediaFiles
-  persistence --> sqlite
-  persistence --> uploads
-  seed -. "добавляет отсутствующие демо-записи" .-> persistence
-  staticFiles --> dist
-  vite -. "только разработка: проксирует запросы" .-> app
-
-  classDef component fill:#eff6ff,stroke:#2563eb,color:#0f172a
-  class routes,pages,shared,state,apiClient,entry,app,auth,entityLogic,messaging,uploadLogic,persistence component
+  subgraph resources["03 · ДАННЫЕ И РЕСУРСЫ"]
+    direction LR
+    sql[("SQLite ИЛИ MySQL<br/>выбор через DB_DRIVER")]
+    files[("uploads/<br/>фото · аудио · видео")]
+    static["dist/ + seo.mjs<br/>SPA · метаданные · sitemap"]
+  end
+  api -->|"/api/* · JSON"| http
+  state -. "EventSource /api/live · cookie" .-> live
+  db --> sql
+  media --> files
+  http --> static
+  classDef client fill:#202920,stroke:#c6f36a,color:#f4f7ef
+  classDef service fill:#1d2930,stroke:#78cddd,color:#edf8fb
+  classDef resource fill:#292438,stroke:#b6a0ed,color:#f4efff
+  class routes,ui,state,api client
+  class http,catalog,chats,social,media,live,db service
+  class sql,files,static resource

@@ -1,130 +1,90 @@
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Arial, sans-serif","themeVariables":{"darkMode":true,"background":"#101214","primaryColor":"#202920","primaryTextColor":"#eeeef0","primaryBorderColor":"#c6f36a","secondaryColor":"#1d2930","secondaryTextColor":"#eeeef0","secondaryBorderColor":"#78cddd","tertiaryColor":"#292438","tertiaryTextColor":"#eeeef0","tertiaryBorderColor":"#b6a0ed","lineColor":"#a3adb8","textColor":"#eeeef0","mainBkg":"#1a1d21","nodeBorder":"#c6f36a","clusterBkg":"#16191d","clusterBorder":"#3d444d","titleColor":"#c6f36a","edgeLabelBackground":"#101214","actorBkg":"#202920","actorBorder":"#c6f36a","actorTextColor":"#eeeef0","actorLineColor":"#68727d","signalColor":"#d5dde5","signalTextColor":"#eeeef0","labelBoxBkgColor":"#1a1d21","labelBoxBorderColor":"#68727d","labelTextColor":"#c6f36a","loopTextColor":"#eeeef0","noteBkgColor":"#292438","noteBorderColor":"#b6a0ed","noteTextColor":"#f4efff","activationBkgColor":"#35452b","activationBorderColor":"#c6f36a","sequenceNumberColor":"#101214","fontSize":"18px"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":65,"htmlLabels":false,"padding":20},"sequence":{"useMaxWidth":false,"actorMargin":60,"width":200,"height":60,"boxMargin":15,"noteMargin":20,"messageMargin":42,"mirrorActors":false},"class":{"useMaxWidth":false},"layout":"elk","elk":{"mergeEdges":false,"nodePlacementStrategy":"NETWORK_SIMPLEX"}}}%%
 classDiagram
-  class Account {
-    +id: string
-    +email: string
-    +password: salt плюс scrypt-хеш
+  direction LR
+  namespace Аккаунт {
+    class Account {
+      +string id
+      +string email
+      +string passwordHash
+    }
+    class Session {
+      +string tokenHash
+      +string user_id
+      +timestamp expires
+    }
+    class Favorite {
+      +string user_id
+      +string kind
+      +string entity_id
+    }
+    class Upload {
+      +string owner
+      +string filename
+      +string mime
+    }
   }
-
-  class Session {
-    +token: хеш токена
-    +user_id: string
-    +expires: timestamp
+  namespace Музыка_и_проекты {
+    class Profile {
+      +string id
+      +string ownerId
+      +string name
+      +string city
+      +string role
+      +string[] genres
+      +MediaItem[] portfolio
+    }
+    class Group {
+      +string id
+      +string ownerId
+      +string name
+      +MemberInfo[] members
+      +string[] openPositions
+      +MediaItem[] portfolio
+    }
+    class Listing {
+      +string id
+      +string ownerId
+      +string title
+      +string role
+      +timestamp expiresAt
+    }
+    class MusicEvent {
+      +string id
+      +string ownerId
+      +string title
+      +string city
+      +timestamp startsAt
+      +string place
+    }
+    class MediaItem {
+      +string id
+      +string type
+      +string title
+      +URL url
+    }
+    class MemberInfo {
+      +string name
+      +string role
+      +string userId_optional
+    }
+    class GroupInvite {
+      +string group_id
+      +string sender
+      +string receiver
+      +string status
+    }
   }
-
-  class Profile {
-    +id: string
-    +ownerId: string или null
-    +type: musician | specialist
-    +name: string
-    +city: string
-    +role: string
-    +genres: string[]
-    +description: string
-    +experience: string
-    +availability: string
-    +instruments: string[]
-    +links: string[]
-    +photo: URL
-    +cover: URL
-    +openToProjects: boolean
-  }
-
-  class Group {
-    +id: string
-    +ownerId: string или null
-    +name: string
-    +city: string
-    +genres: string[]
-    +description: string
-    +cover: URL
-    +members: MemberInfo[]
-    +openPositions: string[]
-    +rehearsalSchedule: string
-    +collaboration: string
-    +createdAt: timestamp
-  }
-
-  class MemberInfo {
-    +name: string
-    +role: string
-  }
-
-  class Listing {
-    +id: string
-    +ownerId: string или null
-    +type: musician | group | specialist
-    +title: string
-    +city: string
-    +description: string
-    +role: string
-    +genres: string[]
-    +format: string
-    +payment: string
-    +createdAt: timestamp
-  }
-
-  class Post {
-    +id: string
-    +ownerId: string или null
-    +author: string
-    +text: string
-    +tags: string[]
-    +createdAt: timestamp
-  }
-
-  class MediaItem {
-    +id: string
-    +title: string
-    +description: string
-    +type: audio | video | image
-    +url: string
-  }
-
-  class Upload {
-    +id: string
-    +owner: string
-    +filename: string
-    +mime: string
-  }
-
-  class Favorite {
-    +user_id: string
-    +kind: profiles | groups
-    +entity_id: string
-  }
-
-  class Message {
-    +id: string
-    +sender: string
-    +receiver: string
-    +text: string
-    +createdAt: timestamp
-  }
-
-  class EntityRecord {
-    +kind: profiles | groups | listings | posts
-    +id: string
-    +owner: string или null
-    +data: JSON
-  }
-
-  Account "1" -- "0..*" Session : sessions.user_id
-  Account "0..1" -- "0..1" Profile : владелец; ID профиля совпадает с ID аккаунта
-  Account "0..1" -- "0..*" Group : entities.owner
-  Account "0..1" -- "0..*" Listing : entities.owner
-  Account "0..1" -- "0..*" Post : entities.owner
-  Account "1" -- "0..*" Upload : uploads.owner
-  Account "1" -- "0..*" Favorite : favorites.user_id
-  Account "1" <-- "0..*" Message : sender
-  Account "1" <-- "0..*" Message : receiver
-
-  Group "1" *-- "0..20" MemberInfo : members
-  Profile "1" *-- "0..12" MediaItem : portfolio
-  Group "1" *-- "0..12" MediaItem : portfolio
+  Account "1" -- "0..*" Session : сессии
+  Account "1" -- "0..*" Favorite : сохраняет
+  Account "1" -- "0..*" Upload : загружает
+  Account "0..1" -- "0..1" Profile : владелец
+  Account "0..1" -- "0..*" Group : создаёт
+  Account "0..1" -- "0..*" Listing : публикует
+  Account "1" -- "0..*" MusicEvent : организует
+  Profile "1" *-- "0..12" MediaItem : портфолио
+  Group "1" *-- "0..12" MediaItem : портфолио
+  Group "1" *-- "0..20" MemberInfo : состав
+  Group "1" -- "0..*" GroupInvite : приглашения
   Favorite ..> Profile : kind + entity_id
   Favorite ..> Group : kind + entity_id
-
-  EntityRecord ..> Profile : kind = profiles
-  EntityRecord ..> Group : kind = groups
-  EntityRecord ..> Listing : kind = listings
-  EntityRecord ..> Post : kind = posts
+  MediaItem ..> Upload : локальный URL

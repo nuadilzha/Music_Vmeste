@@ -1,45 +1,28 @@
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Arial, sans-serif","themeVariables":{"darkMode":true,"background":"#101214","primaryColor":"#202920","primaryTextColor":"#eeeef0","primaryBorderColor":"#c6f36a","secondaryColor":"#1d2930","secondaryTextColor":"#eeeef0","secondaryBorderColor":"#78cddd","tertiaryColor":"#292438","tertiaryTextColor":"#eeeef0","tertiaryBorderColor":"#b6a0ed","lineColor":"#a3adb8","textColor":"#eeeef0","mainBkg":"#1a1d21","nodeBorder":"#c6f36a","clusterBkg":"#16191d","clusterBorder":"#3d444d","titleColor":"#c6f36a","edgeLabelBackground":"#101214","actorBkg":"#202920","actorBorder":"#c6f36a","actorTextColor":"#eeeef0","actorLineColor":"#68727d","signalColor":"#d5dde5","signalTextColor":"#eeeef0","labelBoxBkgColor":"#1a1d21","labelBoxBorderColor":"#68727d","labelTextColor":"#c6f36a","loopTextColor":"#eeeef0","noteBkgColor":"#292438","noteBorderColor":"#b6a0ed","noteTextColor":"#f4efff","activationBkgColor":"#35452b","activationBorderColor":"#c6f36a","sequenceNumberColor":"#101214","fontSize":"18px"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":65,"htmlLabels":false,"padding":20},"sequence":{"useMaxWidth":false,"actorMargin":60,"width":200,"height":60,"boxMargin":15,"noteMargin":20,"messageMargin":42,"mirrorActors":false},"class":{"useMaxWidth":false},"layout":"elk","elk":{"mergeEdges":false,"nodePlacementStrategy":"NETWORK_SIMPLEX"}}}%%
 flowchart LR
-  visitor["«actor» Посетитель"]
-  member["«actor» Зарегистрированный участник"]
-
-  subgraph system["«system» Музыка вместе"]
-    browse(["Просматривать каталог и главную"])
-    search(["Искать и фильтровать профили"])
-    viewProfile(["Просматривать профиль"])
-    viewGroups(["Просматривать группы"])
-    viewListings(["Просматривать объявления"])
-    viewCommunity(["Просматривать ленту сообщества"])
-    signUp(["Зарегистрироваться или войти"])
-    editProfile(["Создавать и редактировать свой профиль"])
-    uploadMedia(["Загружать фото и медиа портфолио"])
-    manageGroups(["Создавать, редактировать и удалять свои группы"])
-    manageListings(["Публиковать, редактировать и удалять свои объявления"])
-    managePosts(["Публиковать и удалять свои записи"])
-    favorites(["Добавлять профили и группы в избранное"])
-    messages(["Отправлять и получать личные сообщения"])
-    signOut(["Выйти из аккаунта"])
+  guest["«actor»<br/>Посетитель"]
+  member["«actor»<br/>Участник с активной сессией<br/>также имеет возможности посетителя"]
+  subgraph public["МУЗЫКА ВМЕСТЕ · открытые возможности"]
+    direction TB
+    discover(["Найти музыканта, группу или специалиста<br/>город · жанр · роль · опыт"])
+    portfolio(["Посмотреть профиль и портфолио<br/>прослушать музыку"])
+    activity(["Читать объявления и ленту<br/>смотреть события и комментарии"])
+    auth(["Зарегистрироваться / войти"])
   end
-
-  visitor --- browse
-  visitor --- search
-  visitor --- viewProfile
-  visitor --- viewGroups
-  visitor --- viewListings
-  visitor --- viewCommunity
-  visitor --- signUp
-
-  member -. "«generalization»" .-> visitor
-  member --- editProfile
-  member --- uploadMedia
-  member --- manageGroups
-  member --- manageListings
-  member --- managePosts
-  member --- favorites
-  member --- messages
-  member --- signOut
-
-  accessNote["Требуется активная сессия"]
-  accessNote -.-> member
-
-  classDef actor fill:#fff,stroke:#334155,stroke-width:1.5px
-  class visitor,member actor
+  subgraph private["МУЗЫКА ВМЕСТЕ · возможности участника"]
+    direction TB
+    identity(["Редактировать профиль<br/>загружать фото, аудио и видео"])
+    projects(["Управлять своими группами,<br/>объявлениями и событиями"])
+    community(["Публиковать записи<br/>комментировать и ставить реакции"])
+    connection(["Переписываться лично<br/>общаться в общем и командных чатах"])
+    invites(["Приглашать в группу<br/>принимать или отклонять приглашения"])
+    saves(["Сохранять профили и группы<br/>читать уведомления · выйти из аккаунта"])
+  end
+  guest --- discover & portfolio & activity & auth
+  member --- identity & projects & community & connection & invites & saves
+  classDef actor fill:#c6f36a,stroke:#c6f36a,color:#151b11,font-weight:bold
+  classDef open fill:#1d2930,stroke:#78cddd,color:#edf8fb
+  classDef protected fill:#292438,stroke:#b6a0ed,color:#f4efff
+  class guest,member actor
+  class discover,portfolio,activity,auth open
+  class identity,projects,community,connection,invites,saves protected

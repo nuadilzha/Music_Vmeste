@@ -1,0 +1,71 @@
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Arial, sans-serif","themeVariables":{"darkMode":true,"background":"#101214","primaryColor":"#202920","primaryTextColor":"#eeeef0","primaryBorderColor":"#c6f36a","secondaryColor":"#1d2930","secondaryTextColor":"#eeeef0","secondaryBorderColor":"#78cddd","tertiaryColor":"#292438","tertiaryTextColor":"#eeeef0","tertiaryBorderColor":"#b6a0ed","lineColor":"#a3adb8","textColor":"#eeeef0","mainBkg":"#1a1d21","nodeBorder":"#c6f36a","clusterBkg":"#16191d","clusterBorder":"#3d444d","titleColor":"#c6f36a","edgeLabelBackground":"#101214","actorBkg":"#202920","actorBorder":"#c6f36a","actorTextColor":"#eeeef0","actorLineColor":"#68727d","signalColor":"#d5dde5","signalTextColor":"#eeeef0","labelBoxBkgColor":"#1a1d21","labelBoxBorderColor":"#68727d","labelTextColor":"#c6f36a","loopTextColor":"#eeeef0","noteBkgColor":"#292438","noteBorderColor":"#b6a0ed","noteTextColor":"#f4efff","activationBkgColor":"#35452b","activationBorderColor":"#c6f36a","sequenceNumberColor":"#101214","fontSize":"18px"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":65,"htmlLabels":false,"padding":20},"sequence":{"useMaxWidth":false,"actorMargin":60,"width":200,"height":60,"boxMargin":15,"noteMargin":20,"messageMargin":42,"mirrorActors":false},"class":{"useMaxWidth":false},"layout":"elk","elk":{"mergeEdges":false,"nodePlacementStrategy":"NETWORK_SIMPLEX"}}}%%
+classDiagram
+  direction LR
+  namespace Участники {
+    class Account {
+      +string id
+      +string email
+    }
+    class ReadReceipt {
+      +string user_id
+      +string channel
+      +string seen
+    }
+  }
+  namespace Переписка {
+    class Message {
+      +string id
+      +string sender
+      +string receiver
+      +string text
+      +timestamp created
+    }
+    class Chat {
+      +string id
+      +string name
+      +string owner_nullable
+    }
+    class ChatMember {
+      +string chat_id
+      +string user_id
+    }
+    class ChatMessage {
+      +int sequence
+      +string chat_id
+      +string sender
+      +string text
+      +timestamp created
+    }
+  }
+  namespace Сообщество {
+    class Post {
+      +string id
+      +string ownerId_nullable
+      +string text
+      +string[] tags
+      +MediaItem[] portfolio
+    }
+    class PostComment {
+      +string id
+      +string post_id
+      +string owner
+      +string text
+    }
+    class PostReaction {
+      +string post_id
+      +string user_id
+    }
+  }
+  Account "1" -- "0..*" Message : sender
+  Account "1" -- "0..*" Message : receiver
+  Account "1" -- "0..*" ReadReceipt : прочитано
+  Account "0..1" -- "0..*" Chat : владелец
+  Account "1" -- "0..*" ChatMember : участие
+  Chat "1" -- "0..*" ChatMember : состав
+  Chat "1" -- "0..*" ChatMessage : история
+  Account "1" -- "0..*" ChatMessage : sender
+  Account "0..1" -- "0..*" Post : автор
+  Post "1" -- "0..*" PostComment : комментарии
+  Post "1" -- "0..*" PostReaction : реакции
+  Account "1" -- "0..*" PostComment : автор
+  Account "1" -- "0..*" PostReaction : нравится

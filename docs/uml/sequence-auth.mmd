@@ -1,33 +1,38 @@
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Arial, sans-serif","themeVariables":{"darkMode":true,"background":"#101214","primaryColor":"#202920","primaryTextColor":"#eeeef0","primaryBorderColor":"#c6f36a","secondaryColor":"#1d2930","secondaryTextColor":"#eeeef0","secondaryBorderColor":"#78cddd","tertiaryColor":"#292438","tertiaryTextColor":"#eeeef0","tertiaryBorderColor":"#b6a0ed","lineColor":"#a3adb8","textColor":"#eeeef0","mainBkg":"#1a1d21","nodeBorder":"#c6f36a","clusterBkg":"#16191d","clusterBorder":"#3d444d","titleColor":"#c6f36a","edgeLabelBackground":"#101214","actorBkg":"#202920","actorBorder":"#c6f36a","actorTextColor":"#eeeef0","actorLineColor":"#68727d","signalColor":"#d5dde5","signalTextColor":"#eeeef0","labelBoxBkgColor":"#1a1d21","labelBoxBorderColor":"#68727d","labelTextColor":"#c6f36a","loopTextColor":"#eeeef0","noteBkgColor":"#292438","noteBorderColor":"#b6a0ed","noteTextColor":"#f4efff","activationBkgColor":"#35452b","activationBorderColor":"#c6f36a","sequenceNumberColor":"#101214","fontSize":"18px"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":65,"htmlLabels":false,"padding":20},"sequence":{"useMaxWidth":false,"actorMargin":60,"width":200,"height":60,"boxMargin":15,"noteMargin":20,"messageMargin":42,"mirrorActors":false},"class":{"useMaxWidth":false},"layout":"elk","elk":{"mergeEdges":false,"nodePlacementStrategy":"NETWORK_SIMPLEX"}}}%%
 sequenceDiagram
   autonumber
-  actor Member as Посетитель
-  participant AuthPage as AuthPage (React)
-  participant ApiClient as api.tsx
-  participant Server as HTTP API (app.mjs)
-  participant DB as SQLite
-
-  Member->>AuthPage: Заполняет форму регистрации или входа
-  AuthPage->>ApiClient: POST /api/auth/register или /api/auth/login
-  ApiClient->>Server: JSON-запрос
-  Server->>Server: Проверяет Origin, лимит и поля
-
-  alt Регистрация
-    Server->>DB: Проверяет уникальность email
-    Server->>Server: Хеширует пароль через scrypt с солью
-    Server->>DB: Создаёт users и начальный профиль в entities
-  else Вход
-    Server->>DB: Ищет users по email
-    Server->>Server: Проверяет пароль через scrypt и timingSafeEqual
+  actor U as Музыкант
+  participant UI as AuthPage / AppProvider
+  participant API as app.mjs / API
+  participant DB as SQLite / MySQL
+  rect rgb(32, 41, 32)
+    Note over U,DB: 01 · Проверка аккаунта
+    U->>UI: Заполнить форму
+    UI->>API: POST /api/auth/register или /api/auth/login
+    API->>API: Проверить Origin, лимит и поля
+    alt Регистрация
+      API->>DB: Проверить уникальность email
+      API->>API: scrypt: соль + хеш пароля
+      API->>DB: Транзакция: users + профиль в entities
+    else Вход
+      API->>DB: Найти users по email
+      API->>API: scrypt + timingSafeEqual
+    end
+    Note over UI,API: При ошибке: 400 / 401 / 409, сессия не создаётся
   end
-
-  Server->>Server: Генерирует случайный токен; хеширует его
-  Server->>DB: Создаёт сессию с хешем токена и сроком 7 дней
-  Server-->>ApiClient: 200 + HttpOnly SameSite=Lax cookie с исходным токеном
-  ApiClient-->>AuthPage: Возвращает пользователя
-  AuthPage->>ApiClient: GET /api/bootstrap
-  ApiClient->>Server: Запрос с cookie
-  Server->>DB: Ищет действующую сессию по хешу cookie-токена
-  Server->>DB: Читает профили, группы, объявления и публикации
-  Server-->>ApiClient: Снимок данных и текущий пользователь
-  ApiClient-->>AuthPage: Обновлённое состояние приложения
-  AuthPage-->>Member: Перенаправление на /my-profile
+  rect rgb(29, 41, 48)
+    Note over UI,DB: 02 · Создание сессии
+    API->>API: Случайный токен → хеш токена
+    API->>DB: sessions: хеш + user_id + срок 7 дней
+    API-->>UI: 200 user + Set-Cookie: mv_session
+    Note over UI,API: HttpOnly · SameSite=Lax · Secure при COOKIE_SECURE
+  end
+  rect rgb(41, 36, 56)
+    Note over U,DB: 03 · Загрузка приложения
+    UI->>API: GET /api/bootstrap + cookie
+    API->>DB: Проверить сессию, получить начальные данные
+    API-->>UI: user, profiles, groups, listings, posts, favorites
+    UI-->>U: Перейти в /my-profile
+    UI->>API: EventSource: GET /api/live + cookie
+    API-->>UI: Поток SSE: сигналы об изменениях
+  end

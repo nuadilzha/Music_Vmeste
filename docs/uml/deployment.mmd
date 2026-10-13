@@ -1,36 +1,33 @@
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Arial, sans-serif","themeVariables":{"darkMode":true,"background":"#101214","primaryColor":"#202920","primaryTextColor":"#eeeef0","primaryBorderColor":"#c6f36a","secondaryColor":"#1d2930","secondaryTextColor":"#eeeef0","secondaryBorderColor":"#78cddd","tertiaryColor":"#292438","tertiaryTextColor":"#eeeef0","tertiaryBorderColor":"#b6a0ed","lineColor":"#a3adb8","textColor":"#eeeef0","mainBkg":"#1a1d21","nodeBorder":"#c6f36a","clusterBkg":"#16191d","clusterBorder":"#3d444d","titleColor":"#c6f36a","edgeLabelBackground":"#101214","actorBkg":"#202920","actorBorder":"#c6f36a","actorTextColor":"#eeeef0","actorLineColor":"#68727d","signalColor":"#d5dde5","signalTextColor":"#eeeef0","labelBoxBkgColor":"#1a1d21","labelBoxBorderColor":"#68727d","labelTextColor":"#c6f36a","loopTextColor":"#eeeef0","noteBkgColor":"#292438","noteBorderColor":"#b6a0ed","noteTextColor":"#f4efff","activationBkgColor":"#35452b","activationBorderColor":"#c6f36a","sequenceNumberColor":"#101214","fontSize":"18px"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":65,"htmlLabels":false,"padding":20},"sequence":{"useMaxWidth":false,"actorMargin":60,"width":200,"height":60,"boxMargin":15,"noteMargin":20,"messageMargin":42,"mirrorActors":false},"class":{"useMaxWidth":false},"layout":"elk","elk":{"mergeEdges":false,"nodePlacementStrategy":"NETWORK_SIMPLEX"}}}%%
 flowchart TB
-  subgraph development["Локальная разработка · npm run dev"]
-    devBrowser["«device» Браузер<br/>React UI и HMR"]
-    viteNode["«executionEnvironment» Node.js + Vite<br/>HTTP :3000"]
-    appDev["«executionEnvironment» Node.js<br/>HTTP :3001<br/>server/index.mjs + server/app.mjs"]
-    devDb[("«artifact» data/music.sqlite")]
-    devUploads[("«artifact» uploads/")]
-    devSeed["«artifact» server/seed.json"]
-
-    devBrowser -->|"HTTP :3000"| viteNode
-    viteNode -->|"прокси /api и /uploads"| appDev
-    appDev --> devDb
-    appDev --> devUploads
-    appDev -. "начальные демо-записи" .-> devSeed
+  subgraph dev["01 · РАЗРАБОТКА / npm run dev или dev:mysql"]
+    direction LR
+    browserDev["Браузер<br/>localhost:3000"]
+    vite["Vite :3000<br/>React · HMR"]
+    nodeDev["Node.js :3001<br/>API · SSE · uploads"]
+    dbDev[("SQLite: data/music.sqlite<br/>или MySQL из .env.mysql")]
+    browserDev --> vite
+    vite -->|"прокси /api и /uploads"| nodeDev
+    nodeDev --> dbDev
   end
-
-  subgraph production["Поддерживаемое развёртывание · один экземпляр приложения"]
-    prodBrowser["«device» Браузер"]
-    proxy["«node» Reverse proxy<br/>HTTPS · необязателен"]
-    nodeHost["«node» Сервер приложения<br/>Node.js 24+ · один экземпляр"]
-    prodApp["«artifact» server/index.mjs<br/>API + раздача файлов"]
-    dist["«artifact» dist/<br/>сборка React"]
-    prodDb[("«artifact» data/music.sqlite<br/>постоянный диск")]
-    prodUploads[("«artifact» uploads/<br/>постоянный диск")]
-
-    prodBrowser -->|"HTTPS, если proxy настроен"| proxy
-    proxy -. "если настроен: проксирует весь сайт на :3001" .-> nodeHost
-    prodBrowser -. "без proxy: HTTP на :3001" .-> nodeHost
-    nodeHost --> prodApp
-    prodApp --> dist
-    prodApp --> prodDb
-    prodApp --> prodUploads
+  subgraph prod["02 · DOCKER COMPOSE / один сервер приложения"]
+    direction LR
+    browser["Браузер участника<br/>единый origin: SPA + API + SSE"]
+    proxy["HTTPS reverse proxy<br/>настраивается отдельно от Compose"]
+    app["Контейнер app / Node.js 24<br/>127.0.0.1:3001 → :3001<br/>dist · /api · /api/live · /uploads"]
+    mysql[("Контейнер db / MySQL 8.4<br/>app → db:3306<br/>хост: 127.0.0.1:3307 по умолчанию")]
+    volume[("Том mysql_data<br/>/var/lib/mysql")]
+    uploads[("Bind mount ./uploads<br/>→ /app/uploads")]
+    browser -->|"HTTPS"| proxy
+    proxy -->|"HTTP · SSE без буферизации"| app
+    app -->|"SQL · DB_DRIVER=mysql"| mysql
+    mysql --> volume
+    app --> uploads
   end
-
-  dockerNote["Dockerfile задаёт Node 24 контейнер; /app/data и /app/uploads — отдельные volumes."]
-  dockerNote -. "вариант упаковки production-узла" .-> nodeHost
+  dev ~~~ prod
+  classDef client fill:#202920,stroke:#c6f36a,color:#f4f7ef
+  classDef service fill:#1d2930,stroke:#78cddd,color:#edf8fb
+  classDef resource fill:#292438,stroke:#b6a0ed,color:#f4efff
+  class browserDev,browser client
+  class vite,nodeDev,proxy,app service
+  class dbDev,mysql,volume,uploads resource

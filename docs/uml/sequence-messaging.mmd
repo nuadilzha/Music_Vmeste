@@ -1,31 +1,44 @@
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Arial, sans-serif","themeVariables":{"darkMode":true,"background":"#101214","primaryColor":"#202920","primaryTextColor":"#eeeef0","primaryBorderColor":"#c6f36a","secondaryColor":"#1d2930","secondaryTextColor":"#eeeef0","secondaryBorderColor":"#78cddd","tertiaryColor":"#292438","tertiaryTextColor":"#eeeef0","tertiaryBorderColor":"#b6a0ed","lineColor":"#a3adb8","textColor":"#eeeef0","mainBkg":"#1a1d21","nodeBorder":"#c6f36a","clusterBkg":"#16191d","clusterBorder":"#3d444d","titleColor":"#c6f36a","edgeLabelBackground":"#101214","actorBkg":"#202920","actorBorder":"#c6f36a","actorTextColor":"#eeeef0","actorLineColor":"#68727d","signalColor":"#d5dde5","signalTextColor":"#eeeef0","labelBoxBkgColor":"#1a1d21","labelBoxBorderColor":"#68727d","labelTextColor":"#c6f36a","loopTextColor":"#eeeef0","noteBkgColor":"#292438","noteBorderColor":"#b6a0ed","noteTextColor":"#f4efff","activationBkgColor":"#35452b","activationBorderColor":"#c6f36a","sequenceNumberColor":"#101214","fontSize":"18px"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":65,"htmlLabels":false,"padding":20},"sequence":{"useMaxWidth":false,"actorMargin":60,"width":200,"height":60,"boxMargin":15,"noteMargin":20,"messageMargin":42,"mirrorActors":false},"class":{"useMaxWidth":false},"layout":"elk","elk":{"mergeEdges":false,"nodePlacementStrategy":"NETWORK_SIMPLEX"}}}%%
 sequenceDiagram
   autonumber
-  actor Alice as Участник-отправитель
-  participant ClientA as Клиент A (MessagesPage)
-  participant API as HTTP API (app.mjs)
-  database DB as SQLite
-  actor Bob as Участник-получатель
-  participant ClientB as Клиент B (MessagesPage)
-
-  loop Пока страница сообщений активна; примерно каждые 4 секунды
-    ClientA->>API: GET /api/messages + cookie A
-    API->>DB: Проверяет сессию; читает сообщения sender или receiver = A
-    DB-->>API: Сообщения A
-    API-->>ClientA: JSON списка сообщений
+  actor A as Отправитель
+  participant CA as MessagesPage A
+  participant API as app.mjs + live.mjs
+  participant DB as SQLite / MySQL
+  participant CB as MessagesPage B
+  rect rgb(32, 41, 32)
+    Note over CA,CB: 01 · AppProvider обоих участников держит EventSource /api/live
+    A->>CA: Отправить сообщение
+    CA->>API: POST /api/messages: receiver, text
+    API->>DB: Проверить сессию и аккаунт получателя
+    API->>API: Лимит · текст · запрет отправки себе
+    API->>DB: INSERT messages
+    API-->>CA: SSE update: type=messages
+    API-->>CB: SSE update: type=messages
+    API-->>CA: 201: созданное сообщение
+    CA->>CA: music-vmeste:update после POST
   end
-
-  Alice->>ClientA: Вводит сообщение и нажимает «Отправить»
-  ClientA->>API: POST /api/messages {receiver: B, text} + cookie A
-  API->>DB: Проверяет действующую сессию A
-  API->>DB: Проверяет, что B зарегистрирован и B != A
-  API->>DB: INSERT сообщения (sender, receiver, text, created)
-  API-->>ClientA: 201 + созданное сообщение
-  ClientA-->>Alice: Добавляет сообщение в текущий список
-
-  loop Следующий опрос клиента B, пока страница сообщений активна
-    ClientB->>API: GET /api/messages + cookie B
-    API->>DB: Читает сообщения sender или receiver = B
-    DB-->>API: Включает новое сообщение
-    API-->>ClientB: JSON списка сообщений
-    ClientB-->>Bob: Показывает сообщение в переписке
+  rect rgb(29, 41, 48)
+    Note over CA,CB: 02 · SSE передаёт сигнал, данные приходят через HTTP
+    par Обновить отправителя
+      CA->>API: GET /api/dialogs + /api/messages?peer=B
+      API->>DB: Диалоги и последние 100 сообщений пары
+      API-->>CA: Диалоги + messages, hasMore
+    and Обновить получателя
+      CB->>API: GET /api/dialogs + /api/messages?peer=A
+      API->>DB: Диалоги и последние 100 сообщений пары
+      API-->>CB: Диалоги + messages, hasMore
+    end
+    opt Диалог B открыт и вкладка видима
+      CB->>API: POST /api/messages/read: peer, messageId
+      API->>DB: Обновить read_receipts
+    end
+  end
+  rect rgb(41, 36, 56)
+    Note over CA,CB: 03 · Резервное обновление: каждые 30 с на видимой вкладке и при focus
+    opt Запросить старые сообщения
+      CB->>API: GET /api/messages?peer=A&before=sequence
+      API->>DB: Предыдущая страница истории
+      API-->>CB: messages + hasMore
+    end
   end
